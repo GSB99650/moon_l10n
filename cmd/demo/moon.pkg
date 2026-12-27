@@ -1,0 +1,5 @@
+import {
+  "moonl10n/moon_l10n" @l10n,
+}
+
+pkgtype(kind: "executable")
