@@ -8,7 +8,11 @@ import {
 // Values
 pub fn audit(@json.Json, @json.Json, previous? : (@json.Json, @json.Json)) -> Report
 
+pub fn audit_many(@json.Json, Array[@json.Json]) -> BatchReport
+
 pub fn check_json(String, String) -> String
+
+pub fn check_many_json(String, Array[String]) -> String
 
 pub fn compare_json(String, String, String, String) -> String
 
@@ -17,6 +21,13 @@ pub fn tokens(String) -> Array[String]
 // Errors
 
 // Types and methods
+#derive(@json.ToJson)
+pub(all) struct BatchReport {
+  errors : Int32
+  warnings : Int32
+  reports : Array[Report]
+}
+
 #derive(Eq, @json.ToJson)
 pub(all) struct Finding {
   code : String

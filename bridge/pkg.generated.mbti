@@ -4,6 +4,8 @@ package "moonl10n/moon_l10n/bridge"
 // Values
 pub fn check_json(String, String) -> String
 
+pub fn check_many_json(String, FixedArray[String]) -> String
+
 pub fn compare_json(String, String, String, String) -> String
 
 // Errors

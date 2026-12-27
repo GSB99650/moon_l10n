@@ -14,3 +14,9 @@ pub fn compare_json(
 ) -> String {
   @l10n.compare_json(src, dst, prior_src, prior_dst)
 }
+
+///|
+#export_name("check_many_json")
+pub fn check_many_json(src : String, targets : FixedArray[String]) -> String {
+  @l10n.check_many_json(src, Array::from_fixed_array(targets))
+}
