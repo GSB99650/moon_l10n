@@ -1,0 +1,24 @@
+import {readFileSync, mkdirSync, writeFileSync} from 'node:fs'
+const read = file => readFileSync(file,'utf8')
+const bridge=read('_build/js/release/build/bridge/bridge.js')
+const map=bridge.match(/export\s*\{([^}]+)\}/)
+if (!map) throw Error('Expected ESM export block in bridge')
+const names={}
+for(const field of map[1].split(',')){
+  const [id,alias=id]=field.trim().split(/\s+as\s+/)
+  names[alias]=id
+}
+if(!names.check_json || !names.compare_json) throw Error('Missing JS bridge functions')
+const data=['en','zh','en.old','zh.old','zh.fixed'].map(n=>read('examples/'+n+'.json').trim())
+const body = [
+  bridge,
+  'const engine = {check:'+names.check_json+',compare:'+names.compare_json+'};',
+  'const samples = '+JSON.stringify(data)+';',
+  read('web/ui.js')
+].join('\n').replace(/<\/script/gi,'<\\/script')
+const license = read('LICENSE')+'\n'+read('THIRD_PARTY.md')+'\n'+read('LICENSE-core.txt')
+const html=read('web/index.html').replace('/*APP*/',()=>body).replace('<!--LICENSE-->',()=>'<!--'+license.replaceAll('--','- -')+'-->')
+mkdirSync('dist',{recursive:true})
+writeFileSync('dist/MoonL10n.html',html)
+writeFileSync('dist/bridge.mjs',bridge)
+writeFileSync('dist/cli.mjs', read('cli.mjs').replace('./_build/js/release/build/bridge/bridge.js','./bridge.mjs'))

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>MoonL10n · 多语言资源检查</title>
+<style>
+:root{--ink:#162942;--muted:#54667e;--green:#006d63;--border:#d9e1e7;--mono:Consolas,'Courier New',monospace}
+*{box-sizing:border-box}body{background:#f3f6f8;color:var(--ink);margin:0;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+header{background:#10243b;color:white}main,.bar{width:min(1160px,93%);margin:auto}.bar,.row,nav,.brand,.group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row,.bar{justify-content:space-between}.bar{height:67px}.brand{font:700 21px 'Segoe UI',sans-serif;letter-spacing:-.6px}.bar small{font:13px 'Microsoft YaHei';color:#bee6de}.dot{display:inline-block;background:#57dbb9;width:7px;height:7px;border-radius:50%;margin-right:8px}
+main{padding:23px 0}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.6px}h2{font-size:18px}p,footer{color:var(--muted);font-size:13px}button,.load{cursor:pointer;padding:8px 14px;font:600 13px 'Microsoft YaHei',sans-serif;color:var(--ink);border:1px solid #cbd6df;border-radius:7px;background:white}button:hover,.load:hover,button.active{background:#e3f4f0;color:var(--green);border-color:#81bdb2}button:disabled{opacity:.5;cursor:default}button.primary{background:var(--green);color:white;border-color:var(--green)}button.primary:hover{background:#00594e}button:focus-visible,textarea:focus-visible,.load:focus-within{outline:3px solid #67b8db;outline-offset:1px}.switch{display:flex;align-items:center;gap:5px;color:var(--muted);cursor:pointer;font-size:13px}input{accent-color:var(--green)}
+nav{margin:21px 0 12px;justify-content:space-between}nav .group{gap:5px}nav button, #filters button{font-weight:500;background:transparent;border-color:transparent;padding:6px 11px}nav button.active,#filters button.active{background:#d7eee9;color:#00584f;border-color:transparent}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{border:1px solid var(--border);border-radius:12px;background:white;overflow:hidden;box-shadow:0 2px 4px #15284005;min-width:0}.head{padding:10px 16px;background:#fcfdfe;border-bottom:1px solid var(--border)}.name{font:13px var(--mono);color:var(--muted);overflow-wrap:anywhere}.load{border:0;background:none;padding:3px;font-size:12px;color:var(--green)}.load input{position:absolute;width:1px;height:1px;opacity:0}textarea{display:block;resize:vertical;height:266px;width:100%;border:none;padding:13px 19px;font:14px/1.5 var(--mono);color:#143d52;tab-size:2;white-space:pre;outline-offset:-3px!important}#report{margin:20px 0 16px}#report>.row{padding:14px 18px}.issue{display:grid;grid-template-columns:94px 25% auto;align-items:center;gap:16px;border-top:1px solid #e7ecef;padding:11px 20px;overflow-wrap:anywhere}.issue code{font:600 14px var(--mono);white-space:pre-wrap}.tag{font-weight:600;font-size:12px;color:#ad3236;background:#ffefef;border-radius:5px;text-align:center;padding:3px 6px}.warning{color:#8d5504;background:#fff3d9}.detail{color:#43526b;font-size:13px;white-space:pre-wrap}.state{padding:20px;border-top:1px solid var(--border);color:var(--green);overflow-wrap:anywhere}.fail{color:#a21f29}footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.version{font-family:var(--mono)}[hidden]{display:none!important}
+@media(max-width:730px){.grid{grid-template-columns:1fr}.issue{grid-template-columns:90px auto;gap:8px 12px;padding:10px 14px}.detail{grid-column:1/-1}.bar{height:58px}.group{gap:6px}#filters button{padding:5px 8px}h1{font-size:23px}textarea{height:223px;font-size:13px}.bar small{font-size:12px}.name{max-width:145px}.head{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#70e0c5"/><path fill="#10243b" d="M20 6a12 12 0 1 0 10 17A11 11 0 0 1 20 6Z"/><path d="m20 15 3 3 6-7" stroke="#10243b" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>MoonL10n</div><small><span class="dot"></span>本地运行 · 数据不上传</small></div></header>
+<main>
+<div class="row"><div><h1>多语言资源检查</h1><p>编辑两份 JSON 即可检查。开启版本对照，找出原文已改、译文未动的条目。</p></div>
+<div class="group"><button id="broken">载入问题示例</button><button id="fixed">载入修复示例</button><button class="primary" id="save">导出报告 ↓</button></div></div>
+<nav><div class="group"><button class="active" id="current">当前版本</button><button id="older">上一版本</button></div><label class="switch"><input id="history" type="checkbox" checked>对照上一版本</label></nav>
+<div class="grid">
+<section class="panel"><div class="head row"><div class="group"><b>原文</b><span class="name" id="srcName"></span></div><label class="load">导入 JSON<input type="file" accept=".json" id="srcFile"></label></div><textarea id="src" aria-label="原文 JSON" spellcheck="false"></textarea></section>
+<section class="panel"><div class="head row"><div class="group"><b>译文</b><span class="name" id="dstName"></span></div><label class="load">导入 JSON<input type="file" accept=".json" id="dstFile"></label></div><textarea id="dst" aria-label="译文 JSON" spellcheck="false"></textarea></section>
+</div>
+<section class="panel" id="report"><div class="row"><h2 id="summary" aria-live="polite">检查结果</h2><div class="group" id="filters"><button class="active">全部</button><button>错误</button><button>提醒</button></div></div><div id="list"></div></section>
+<footer><span>路径按 JSON Pointer 表示，数组下标从 0 开始。提醒项需人工复核。</span><span class="version">MoonBit / MoonL10n v0.1.0</span></footer>
+</main>
+<script type="module">
+/*APP*/
+</script>
+<!--LICENSE-->
+</body></html>
