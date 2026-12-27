@@ -11,7 +11,18 @@ function run() {
   if (!(args.length === 2 || (args.length === 5 && args[2] === '--previous'))) throw Error(usage)
   const files = args.filter((_, i) => i !== 2)
   if (files.some(x => x.startsWith('--'))) throw Error(usage)
-  const texts = files.map(f => new TextDecoder('utf-8', {fatal:true}).decode(readFileSync(f)))
+  // Keep the same file labels as the MoonBit parser even if decoding fails.
+  const roles = ['source', 'target', 'previousSource', 'previousTarget']
+  const texts = files.map((file, i) => {
+    try {
+      const bytes = readFileSync(file)
+      return new TextDecoder('utf-8', {fatal:true}).decode(bytes)
+    } catch (e) {
+      const reason = e.code === 'ERR_ENCODING_INVALID_ENCODED_DATA'
+        ? 'Invalid UTF-8' : (e.code || 'Cannot read file')
+      throw Object.assign(new Error(reason), {file:roles[i]})
+    }
+  })
   const r = JSON.parse(texts.length === 2 ? check_json(...texts) : compare_json(...texts))
   if (json) console.log(JSON.stringify(r, null, 2))
   else if (r.error) console.error(r.file, r.error)
@@ -26,7 +37,7 @@ function run() {
   return r.errors || (argv.includes('--strict') && r.warnings) ? 1 : 0
 }
 try { process.exitCode = run() } catch (e) {
-  if (json) console.log(JSON.stringify({error:e.message}))
-  else console.error(e.message)
+  if (json) console.log(JSON.stringify({error:e.message,file:e.file}))
+  else console.error(e.file ? e.file+' '+e.message : e.message)
   process.exitCode = 2
 }
