@@ -14,6 +14,7 @@ const body = [
   bridge,
   'const engine = {check:'+names.check_json+',compare:'+names.compare_json+'};',
   'const samples = '+JSON.stringify(data)+';',
+  read('web/locations.js'),
   read('web/ui.js')
 ].join('\n').replace(/<\/script/gi,'<\\/script')
 const license = read('LICENSE')+'\n'+read('THIRD_PARTY.md')+'\n'+read('LICENSE-core.txt')

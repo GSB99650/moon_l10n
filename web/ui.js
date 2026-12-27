@@ -1,109 +1,203 @@
-const el=id=>document.getElementById(id)
-const historyBox=el('history'), list=el('list'), filters=[...el('filters').children]
-let imported, docs, names, offset=0, filter=0, report, dirty=false
-function node(tag,cls,txt){
-  const n=document.createElement(tag)
-  n.className=cls
-  n.textContent=txt
+const el = id => document.getElementById(id)
+const historyBox = el('history'), list = el('list'), filters = [...el('filters').children]
+const keys = ['src','dst']
+const types = {string:'字符串',number:'数字',boolean:'布尔值',array:'数组',object:'对象',null:'null'}
+const sides = ['当前原文','当前译文','上一版原文','上一版译文']
+const roles = ['source','target','previousSource','previousTarget']
+const chunk = 80
+let docs, names, report, demo, dirty, offset = 0, filter = 0, limit = chunk
+const revisions = [0,0,0,0], positions = [null,null]
+
+function node(tag,cls,txt) {
+  const n = document.createElement(tag)
+  n.className = cls
+  n.textContent = txt
   return n
 }
-function refresh(){
-  const notice=el('historyNotice')
-  const needHistory=imported.slice(0,2).some(Boolean) && !imported.slice(2).every(Boolean)
-  notice.hidden=!needHistory
-  notice.textContent=historyBox.checked
-    ? '上一版本仍有示例数据。请在“上一版本”中替换两份文件后再复核。'
-    : '已使用自定义文件。若要对照历史，请勾选“对照上一版本”并替换上一版的两份示例。'
-  report=JSON.parse(historyBox.checked ? engine.compare(...docs) : engine.check(...docs.slice(0,2)))
+
+function buttonState(button, active) {
+  button.classList.toggle('active',active)
+  button.setAttribute('aria-pressed',String(active))
+}
+
+function refresh() {
+  positions.fill(null)
+  limit = chunk
+  const pending = sides.slice(0,historyBox.checked ? 4 : 2).filter((_,i)=>docs[i] === null)
+  const notice = el('historyNotice')
+  notice.hidden = !pending.length
+  notice.textContent = '请导入或粘贴' + pending.join('、') + '。'
+  report = pending.length ? null : JSON.parse(historyBox.checked
+    ? engine.compare(...docs) : engine.check(docs[0],docs[1]))
   render()
 }
-function render(){
+
+function describe({code,expected:a,actual:b}) {
+  switch (code) {
+    case 'placeholder': return ['占位符不符',[a&&'译文缺少 '+a,b&&'多出 '+b].filter(Boolean).join('，')]
+    case 'empty': return ['译文为空','请补充译文。原文为 “'+a+'”']
+    case 'type': return ['类型不符','需要'+types[a]+'，当前为'+types[b]]
+    case 'extra': return ['多余字段','原文中没有这个字段，请确认是否仍在使用。']
+    case 'missing': return ['缺少字段','请在译文中补充对应的'+types[a]+'。']
+    case 'stale': return ['译文待复核','原文由 “'+b+'” 改为 “'+a+'”，译文未变。']
+  }
+}
+
+function render() {
   list.replaceChildren()
-  const r=report
-  el('save').disabled=!!r.error
-  el('filters').hidden=!!r.error
-  if(r.error){
-    const side={source:'当前原文',target:'当前译文',previousSource:'上版原文',previousTarget:'上版译文'}
-    el('summary').textContent='无法检查'
-    list.append(node('div','state fail',side[r.file]+'格式错误 · '+r.error))
+  const r = report
+  const blocked = !r || !!r.error
+  el('save').disabled = blocked
+  el('download').disabled = blocked
+  el('reportTools').hidden = blocked
+  el('more').hidden = true
+  if (blocked) {
+    el('summary').textContent = r ? '无法检查' : '等待输入'
+    if (r) list.append(node('div','state fail',sides[roles.indexOf(r.file)]+'格式错误 · '+r.error))
     return
   }
-  el('summary').textContent='检查结果'
+  el('summary').textContent = '检查结果'
   filters.forEach((b,i)=>{
-    b.classList.toggle('active',filter===i)
-    b.textContent=['全部','错误','提醒'][i]+'  '+[r.issues.length,r.errors,r.warnings][i]
+    buttonState(b,filter===i)
+    b.textContent = ['全部','错误','提醒'][i]+'  '+[r.issues.length,r.errors,r.warnings][i]
   })
-  const types={string:'字符串',number:'数字',boolean:'布尔值',array:'数组',object:'对象',null:'null'}
-  for(const item of r.issues){
-    const {code,path,expected:a,actual:b}=item
-    const warning=['extra','stale'].includes(code)
-    if(filter && filter!==(warning?2:1))continue
-    const [label,desc]={
-      placeholder:['占位符不符',[a&&'译文缺少 '+a,b&&'多出 '+b].filter(Boolean).join('，')],
-      empty:['译文为空','请补充译文。原文为 “'+a+'”'],
-      type:['类型不符','需要'+types[a]+'，当前为'+types[b]],
-      extra:['多余字段','原文中没有这个字段，请确认是否仍在使用。'],
-      missing:['缺少字段','请在译文中补充对应的'+types[a]+'。'],
-      stale:['译文待复核','原文由 “'+b+'” 改为 “'+a+'”，译文未变。']
-    }[code]
-    const row=node('div','issue','')
-    row.append(node('span','tag'+(warning?' warning':''),label),node('code','',path),node('span','detail',desc))
+  const query = el('search').value.trim().toLowerCase()
+  let matches = 0
+  for (const item of r.issues) {
+    const warning = ['extra','stale'].includes(item.code)
+    if (filter && filter !== (warning?2:1)) continue
+    if (query && !item.path.toLowerCase().includes(query)) continue
+    if (++matches > limit) continue
+    const [label,desc] = describe(item)
+    const row = node('button','issue','')
+    row.title = item.code === 'missing' ? '定位到当前原文' : '定位到当前译文'
+    row.append(node('span','tag'+(warning?' warning':''),label),node('code','',item.path),
+      node('span','detail',desc),node('span','locate','定位 ↗'))
+    row.onclick = ()=>locate(item)
     list.append(row)
   }
-  if(!list.children.length) list.append(node('div','state',r.issues.length?'本分类下没有问题。':'✓ 检查通过，未发现规则范围内的问题。'))
-}
-function selectPage(idx){
-  offset=idx
-  el('current').classList.toggle('active',!idx)
-  el('older').classList.toggle('active',!!idx)
-  el('older').hidden=!historyBox.checked
-  for(const [i,key] of ['src','dst'].entries()){
-    el(key).value=docs[idx+i]
-    el(key+'Name').textContent=names[idx+i]
+  if (matches > limit) {
+    el('more').hidden = false
+    el('more').textContent = '再显示 '+Math.min(chunk,matches-limit)+' 项（共 '+matches+' 项）'
+  }
+  if (!matches) {
+    const msg = !r.issues.length ? '✓ 检查通过，未发现规则范围内的问题。'
+      : query ? '当前筛选中没有匹配的路径。' : '本分类下没有问题。'
+    list.append(node('div','state',msg))
   }
 }
-function reset(fixed){
-  if(dirty&&!confirm('载入示例将替换当前编辑内容。继续吗？'))return
-  imported=[false,false,false,false]
-  docs=samples.slice(0,4)
-  names=['en.json','zh.json','en.old.json','zh.old.json']
-  if(fixed){docs[1]=samples[4];names[1]='zh.fixed.json'}
-  dirty=false
-  historyBox.checked=true
-  filter=0
+
+function locate(item) {
+  if (offset) selectPage(0)
+  const idx = item.code === 'missing' ? 0 : 1
+  const field = el(keys[idx])
+  positions[idx] ??= indexValues(field.value)
+  const [start,end] = positions[idx].get(item.path)
+  const line = field.value.slice(0,start).split('\n').length
+  field.focus({preventScroll:true})
+  field.setSelectionRange(start,end)
+  field.scrollTop = Math.max(0,(line-1)*parseFloat(getComputedStyle(field).lineHeight)-field.clientHeight/3)
+  field.scrollIntoView({block:'nearest'})
+}
+
+function updateLines(key) {
+  const field = el(key), lines = el(key+'Lines')
+  const count = field.value.split('\n').length
+  if (Number(lines.dataset.count) !== count) {
+    lines.textContent = Array.from({length:count},(_,i)=>i+1).join('\n')
+    lines.dataset.count = count
+  }
+  lines.scrollTop = field.scrollTop
+}
+
+function selectPage(idx) {
+  offset = idx
+  buttonState(el('current'),!idx)
+  buttonState(el('older'),!!idx)
+  el('older').hidden = !historyBox.checked
+  el('mode').textContent = demo ? '内置示例' : '本地文件'
+  for (const [i,key] of keys.entries()) {
+    el(key).value = docs[idx+i] ?? ''
+    el(key+'Name').textContent = names[idx+i]
+    updateLines(key)
+  }
+}
+
+function reset(mode) {
+  if (dirty && !confirm('将替换当前编辑的内容，是否继续？')) return false
+  demo = mode !== 'blank'
+  docs = demo ? samples.slice(0,4) : Array(4).fill(null)
+  names = demo ? ['en.json','zh.json','en.old.json','zh.old.json'] : Array(4).fill('')
+  if (mode === 'fixed') { docs[1]=samples[4]; names[1]='zh.fixed.json' }
+  for (let i=0;i<4;i++) revisions[i]++
+  dirty = false
+  historyBox.checked = demo
+  filter = 0
+  el('search').value = ''
   selectPage(0)
   refresh()
+  return true
 }
-for(const [i,key] of ['src','dst'].entries()){
-  el(key).oninput=()=>{dirty=true;if(offset)imported[offset+i]=true;docs[offset+i]=el(key).value;refresh()}
-  el(key+'File').onchange=async e=>{
-    const f=e.target.files[0],slot=offset+i
-    if(!f)return
-    e.target.value=''
-    try{
-      const txt=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
-      // Do not automatically compare imported resources against sample history.
-      imported[slot]=true
-      if(slot<2 && !imported[2] && !imported[3]) historyBox.checked=false
-      docs[slot]=txt
-      names[slot]=f.name
-      dirty=true
-      selectPage(offset)
-      refresh()
-    }catch{alert('请检查文件是否为可读的 UTF-8 文本。')}
+
+for (const [i,key] of keys.entries()) {
+  const field = el(key)
+  field.onscroll = ()=>{ el(key+'Lines').scrollTop = field.scrollTop }
+  field.oninput = ()=>{
+    revisions[offset+i]++
+    dirty = true
+    docs[offset+i] = field.value
+    updateLines(key)
+    refresh()
+  }
+  // A complete pasted document starts a local workspace; a small edit
+  // inside an example leaves its other files available for experimentation.
+  field.onpaste = e=>{
+    const text = e.clipboardData?.getData('text/plain')
+    if (!demo || !text || !text.trimStart().startsWith('{') ||
+        field.selectionStart !== 0 || field.selectionEnd !== field.value.length) return
+    e.preventDefault()
+    const slot = offset+i
+    if (!reset('blank')) return
+    install(slot,text,'粘贴内容')
+  }
+  el(key+'File').onchange = async e=>{
+    const f = e.target.files[0], slot = offset+i
+    if (!f) return
+    e.target.value = ''
+    if (demo && !reset('blank')) return
+    const rev = ++revisions[slot]
+    try {
+      const txt = new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
+      if (rev === revisions[slot]) install(slot,txt,f.name)
+    } catch {
+      if (rev === revisions[slot]) alert('无法读取文件，请检查 UTF-8 编码。')
+    }
   }
 }
-el('save').onclick=()=>{
-  const link=document.createElement('a')
-  link.download='moonl10n-report.json'
-  link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
+
+function install(slot,text,name) {
+  if (slot>=2) historyBox.checked = true
+  docs[slot] = text
+  names[slot] = name
+  dirty = true
+  selectPage(slot>=2 ? 2 : offset)
+  refresh()
+}
+
+function download(name,text) {
+  const link = document.createElement('a')
+  link.download = name
+  link.href = URL.createObjectURL(new Blob([text],{type:'application/json'}))
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
-el('broken').onclick=()=>reset(false)
-el('fixed').onclick=()=>reset(true)
-el('current').onclick=()=>selectPage(0)
-el('older').onclick=()=>selectPage(2)
-historyBox.onchange=()=>{selectPage(0);refresh()}
-filters.forEach((b,i)=>b.onclick=()=>{filter=i;render()})
-reset(false)
+el('save').onclick = ()=>download('moonl10n-report.json',JSON.stringify(report,null,2))
+el('download').onclick = ()=>download('moonl10n-target.json',docs[1])
+for (const id of ['blank','broken','fixed']) el(id).onclick = ()=>reset(id)
+el('current').onclick = ()=>selectPage(0)
+el('older').onclick = ()=>selectPage(2)
+historyBox.onchange = ()=>{selectPage(0);refresh()}
+filters.forEach((b,i)=>b.onclick=()=>{filter=i;limit=chunk;render()})
+el('search').oninput = ()=>{limit=chunk;render()}
+el('more').onclick = ()=>{limit+=chunk;render()}
+reset('broken')
