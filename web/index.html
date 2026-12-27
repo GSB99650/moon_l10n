@@ -21,6 +21,7 @@ nav{margin:21px 0 12px;justify-content:space-between}nav .group{gap:5px}nav butt
 <div class="row"><div><h1>多语言资源检查</h1><p>编辑两份 JSON 即可检查。开启版本对照，找出原文已改、译文未动的条目。</p></div>
 <div class="group"><button id="broken">载入问题示例</button><button id="fixed">载入修复示例</button><button class="primary" id="save">导出报告 ↓</button></div></div>
 <nav><div class="group"><button class="active" id="current">当前版本</button><button id="older">上一版本</button></div><label class="switch"><input id="history" type="checkbox" checked>对照上一版本</label></nav>
+<p id="historyNotice" role="status" hidden style="margin:0 0 12px;color:#8d5504"></p>
 <div class="grid">
 <section class="panel"><div class="head row"><div class="group"><b>原文</b><span class="name" id="srcName"></span></div><label class="load">导入 JSON<input type="file" accept=".json" id="srcFile"></label></div><textarea id="src" aria-label="原文 JSON" spellcheck="false"></textarea></section>
 <section class="panel"><div class="head row"><div class="group"><b>译文</b><span class="name" id="dstName"></span></div><label class="load">导入 JSON<input type="file" accept=".json" id="dstFile"></label></div><textarea id="dst" aria-label="译文 JSON" spellcheck="false"></textarea></section>
