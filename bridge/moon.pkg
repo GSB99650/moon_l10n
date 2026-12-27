@@ -1,0 +1,9 @@
+import {
+  "moonl10n/moon_l10n" @l10n,
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)
