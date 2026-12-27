@@ -1,0 +1,15 @@
+{
+  "account": {
+    "welcome": "欢迎，{name}！",
+    "trial": "免费试用 30 天",
+    "logout": "退出登录"
+  },
+  "cart": {
+    "items": "共 {count} 件",
+    "payment": "立即支付"
+  },
+  "help": [
+    "客服",
+    "条款"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "account": {
+    "welcome": "Welcome, {name}!",
+    "trial": "Free for 30 days",
+    "logout": "Sign out"
+  },
+  "cart": {
+    "items": "{count} items",
+    "payment": "Pay now"
+  },
+  "help": [
+    "Support",
+    "Terms"
+  ]
+}

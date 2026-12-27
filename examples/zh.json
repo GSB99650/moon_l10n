@@ -1,0 +1,15 @@
+{
+  "account": {
+    "welcome": "欢迎，{name}！",
+    "trial": "免费试用 7 天",
+    "logout": ""
+  },
+  "cart": {
+    "items": "共 {total} 件",
+    "coupon": "优惠券"
+  },
+  "help": [
+    "客服",
+    false
+  ]
+}
