@@ -1,0 +1,227 @@
+///|
+#derive(ToJson, Eq)
+pub(all) struct Finding {
+  code : String
+  path : String
+  expected : String
+  actual : String
+}
+
+///|
+#derive(ToJson)
+pub(all) struct Report {
+  errors : Int32
+  warnings : Int32
+  issues : Array[Finding]
+}
+
+///|
+fn child(path : String, key : String) -> String {
+  path + "/" + key.replace_all(old="~", new="~0").replace_all(old="/", new="~1")
+}
+
+///|
+fn kind(value : Json) -> String {
+  match value {
+    Object(_) => "object"
+    Array(_) => "array"
+    String(_) => "string"
+    Number(_) => "number"
+    True | False => "boolean"
+    Null => "null"
+  }
+}
+
+///|
+fn field_at(value : Json?, key : String) -> Json? {
+  match value {
+    Some(Object(obj)) => obj.get(key)
+    _ => None
+  }
+}
+
+///|
+fn index_at(value : Json?, i : Int32) -> Json? {
+  match value {
+    Some(Array(items)) if i < items.length() => Some(items[i])
+    _ => None
+  }
+}
+
+///|
+/// Report a missing subtree once at its root. History is only propagated
+/// through matching containers, so a numeric object key is not an array index.
+fn walk(
+  src : Json,
+  dst : Json,
+  prev_src : Json?,
+  prev_dst : Json?,
+  path : String,
+  out : Array[Finding],
+) -> Unit {
+  if kind(src) != kind(dst) {
+    out.push({ code: "type", path, expected: kind(src), actual: kind(dst), })
+    return
+  }
+  match (src, dst) {
+    (Object(a), Object(b)) => {
+      let keys = a.keys().to_array()
+      keys.sort()
+      for k in keys {
+        let p = child(path, k)
+        match b.get(k) {
+          None =>
+            out.push({
+              code: "missing",
+              path: p,
+              expected: kind(a[k]),
+              actual: "",
+            })
+          Some(v) =>
+            walk(a[k], v, field_at(prev_src, k), field_at(prev_dst, k), p, out)
+        }
+      }
+      let extra = b.keys().to_array()
+      extra.sort()
+      for k in extra {
+        if !a.contains(k) {
+          out.push({
+            code: "extra",
+            path: child(path, k),
+            expected: "",
+            actual: kind(b[k]),
+          })
+        }
+      }
+    }
+    (Array(a), Array(b)) => {
+      for i, v in a {
+        let p = child(path, i.to_string())
+        if i < b.length() {
+          walk(v, b[i], index_at(prev_src, i), index_at(prev_dst, i), p, out)
+        } else {
+          out.push({ code: "missing", path: p, expected: kind(v), actual: "", })
+        }
+      }
+      for i = a.length(); i < b.length(); i = i + 1 {
+        out.push({
+          code: "extra",
+          path: child(path, i.to_string()),
+          expected: "",
+          actual: kind(b[i]),
+        })
+      }
+    }
+    (String(a), String(b)) => {
+      if b.trim().is_empty() && !a.trim().is_empty() {
+        out.push({ code: "empty", path, expected: a, actual: b, })
+        return
+      }
+      let left = tokens(a)
+      let right = tokens(b)
+      if left != right {
+        out.push({
+          code: "placeholder",
+          path,
+          expected: difference(left, right).join(" "),
+          actual: difference(right, left).join(" "),
+        })
+        return
+      }
+      match (prev_src, prev_dst) {
+        (Some(String(old)), Some(String(prior))) if old != a && prior == b =>
+          out.push({ code: "stale", path, expected: a, actual: old, })
+        _ => ()
+      }
+    }
+    _ => ()
+  }
+}
+
+///|
+/// Compare parsed catalogs. A warning is either an extra key or a possible
+/// stale translation. Other findings are errors.
+pub fn audit(src : Json, dst : Json, previous? : (Json, Json)) -> Report {
+  let issues = []
+  match previous {
+    Some((a, b)) => walk(src, dst, Some(a), Some(b), "", issues)
+    None => walk(src, dst, None, None, "", issues)
+  }
+  let mut warnings = 0
+  for item in issues {
+    if item.code == "stale" || item.code == "extra" {
+      warnings += 1
+    }
+  }
+  { errors: issues.length() - warnings, warnings, issues, }
+}
+
+///|
+priv suberror InputError {
+  Invalid(String, String)
+}
+
+///|
+fn read_catalog(text : String, side : String) -> Json raise InputError {
+  let value = @json.parse(text[:], reject_duplicate_keys=true) catch {
+    err => raise Invalid(side, err.to_string())
+  }
+  match value {
+    Object(_) => value
+    _ => raise Invalid(side, "Expected a JSON object")
+  }
+}
+
+///|
+fn run(
+  src : String,
+  dst : String,
+  history : (String, String)?,
+) -> String raise InputError {
+  let a = read_catalog(src, "source")
+  let b = read_catalog(dst, "target")
+  let report = match history {
+    None => audit(a, b)
+    Some((old, prior)) =>
+      audit(
+        a,
+        b,
+        previous=(
+          read_catalog(old, "previousSource"),
+          read_catalog(prior, "previousTarget"),
+        ),
+      )
+  }
+  @json.to_json(report).stringify()
+}
+
+///|
+fn encode_error(err : InputError) -> String {
+  let Invalid(side, message) = err
+  let value : Json = {
+    "error": Json::string(message),
+    "file": Json::string(side),
+  }
+  value.stringify()
+}
+
+///|
+/// Check two JSON texts, returning either a Report or an input error as JSON.
+pub fn check_json(src : String, dst : String) -> String {
+  run(src, dst, None) catch {
+    err => encode_error(err)
+  }
+}
+
+///|
+/// Compare the current translation pair against the previous release.
+pub fn compare_json(
+  src : String,
+  dst : String,
+  old_src : String,
+  old_dst : String,
+) -> String {
+  run(src, dst, Some((old_src, old_dst))) catch {
+    err => encode_error(err)
+  }
+}

@@ -1,0 +1,37 @@
+// Generated file, DON'T EDIT IT
+package "moonl10n/moon_l10n"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn audit(@json.Json, @json.Json, previous? : (@json.Json, @json.Json)) -> Report
+
+pub fn check_json(String, String) -> String
+
+pub fn compare_json(String, String, String, String) -> String
+
+pub fn tokens(String) -> Array[String]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.ToJson)
+pub(all) struct Finding {
+  code : String
+  path : String
+  expected : String
+  actual : String
+}
+
+#derive(@json.ToJson)
+pub(all) struct Report {
+  errors : Int32
+  warnings : Int32
+  issues : Array[Finding]
+}
+
+// Type aliases
+
+// Traits
