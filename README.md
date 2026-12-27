@@ -4,33 +4,47 @@
 
 某个产品将试用期从 7 天延长到 30 天。两个版本都有 `account.trial`，译文也不为空。只有拿到前后两个版本的原文和译文，才知道源文案变过，而译文仍是“免费试用 7 天”。MoonL10n 把这条记录交给译者复核。
 
-## 用一分钟看懂结果
+## 快速验证
 
-使用预编译包时，解压并双击 **dist/MoonL10n.html**。页面可离线运行。直接从源代码仓库开始时，先按下一节构建。
-
-1. 初始示例有 4 个错误、2 个提醒。筛选“提醒”，查看 `/account/trial` 的原文变更。
-2. 取消“对照上一版本”，提醒减为 1 个，仍有 4 个错误。选择“全部”，手动把译文的 `{total}` 换成 `{count}`，错误减为 3 个。
-3. 选择“载入修复示例”，确认替换后检查通过。选择“导出报告”得到 JSON。
-4. 使用自己的数据时，仅导入当前文件时，网页会自动关闭未替换的示例历史对照。手动粘贴且只有两份文件时，请关闭版本对照。若有历史版本，请在两个标签页中分别载入同一项目的原文和译文，替换全部四份示例。内容只在页面内存中处理，刷新会重置，导出的报告可能包含原文片段。
-
-## 构建与复验
+只需 MoonBit 工具链即可从仓库根目录运行演示，不依赖 Node.js 或网络服务。
 
 ```sh
 git clone https://github.com/GSB99650/moon_l10n.git
 cd moon_l10n
+moon run cmd/demo
 ```
+
+| 步骤 | 错误 | 提醒 | 结果变化 |
+| --- | ---: | ---: | --- |
+| 只检查当前两个文件 | 4 | 1 | 查出空译文、类型错误、占位符不匹配、缺少和多余字段 |
+| 加入上个版本 | 4 | 2 | 新增 `/account/trial` 复核提醒 |
+| 换成修复后的译文 | 0 | 0 | 所有规则通过 |
+
+## 离线网页
+
+从源码开始，执行 `npm run build` 后打开 **dist/MoonL10n.html**。如果使用含 dist 的预编译包，直接双击即可。页面不请求网络，不会自动写入原文件。
+
+![MoonL10n 对照中英文示例并定位 4 个错误、2 个提醒](docs/demo.png)
+
+1. 在“问题示例”中搜索 `cart`，点击 `/cart/items`，页面会选中译文。将 `{total}` 改成 `{count}`，错误数降为 3。点击缺少字段的结果会选中原文。
+2. 清空搜索，筛选“提醒”，查看 `/account/trial`。关闭“对照上一版本”，这条提醒会消失。切换到“修复示例”即可看到全部通过。
+3. 选择“新建检查”后分别粘贴或导入两份 JSON。首次从示例导入本地文件会清空示例。勾选版本对照后，请在“上一版本”中补齐历史文件。未填齐时不会输出检查通过的结果。
+4. “下载当前译文”保存当前版本的译文副本，不自动修改内容。“导出报告”始终包含全部问题，包括筛选之外和未展开的条目。刷新会清空工作区。报告可能含有原文片段。
+
+## 构建与复验
 
 测试环境为 Windows x64，moon 0.1.20261218、moonc v1.0.0-rc3、Node.js 24.20.0。使用 [MoonBit 工具链](https://www.moonbitlang.com/download/) 和 Node.js，项目仅依赖 MoonBit 标准库和 Node 内置模块，无需 npm install。所有命令均从项目根目录执行。Windows 若限制运行 npm.ps1，请用 npm.cmd。
 
 ```sh
 moon check
 npm test
-node tools/load-test.mjs
 ```
 
-`npm test` 分别在 Wasm GC 与 JS 目标运行同一组 41 个测试，再编译 JS、生成 dist 目录、运行命令行集成测试。只构建时运行 `npm run build`。只验证核心时运行 `moon test --target wasm-gc`。dist 为生成目录，不必提交到 Git。
+`npm test` 分别在 Wasm GC 与 JS 目标运行同一组 68 个测试，再编译 JS、生成 dist 目录，并执行命令行、批量一致性与万键测试。只构建时运行 `npm run build`。只验证核心时运行 `moon test --target wasm-gc`。dist 为生成目录，不必提交到 Git。
 
 合成数据测试生成 10,000 个键，每隔 100 个键交替注入一种问题，逐项核对 50 条 stale 和 50 条 placeholder 的路径。运行耗时仅供本机参考。
+
+可选浏览器测试需另外安装 Playwright 并准备 Chrome。构建后运行 `node tools/browser-test.cjs`。已安装 Edge 时可设置环境变量 `BROWSER_CHANNEL=msedge`。测试覆盖导入、报告下载、历史对照、路径定位、长列表、移动端宽度和异常输入。
 
 ## 命令行
 
@@ -45,6 +59,15 @@ node dist/cli.mjs examples/en.json examples/zh.fixed.json --previous examples/en
 - `--json` 输出机器可读报告。`--strict` 允许 CI 在只有提醒时也拦截提交。
 - 退出码 0 表示通过，1 表示有错误或严格模式下有提醒，2 表示参数、文件或 JSON 输入异常。
 - 默认输入为 UTF-8 JSON 对象。拒绝重复键和非对象根。读取或解码失败时，JSON 报告的 file 字段标明 source、target、previousSource 或 previousTarget，不输出本机路径。建议将含原文的报告保留在项目内部。
+
+### 多语种批量检查
+
+```sh
+node dist/cli.mjs --batch examples/en.json examples/zh.json examples/ja.json --json
+node dist/cli.mjs --batch examples/en.json examples/zh.fixed.json examples/ja.json --strict
+```
+
+批量模式只解析一次原文，按输入顺序将报告放入 `reports`，索引从 0 起。第一条命令的中文译文有 4 个错误、1 个提醒，日文译文全部通过，合计返回 1。第二条命令两份译文均通过，返回 0。若有无效输入，则整批返回 2，`file` 指出 `source` 或 `target[序号]`。批量检查不与 `--previous` 同用，跨版本检查请对每个语种分别运行。
 
 ## 六类检查
 
@@ -86,15 +109,16 @@ test "detect changed variable" {
 
 - `audit(src, dst, previous=(old_src, old_dst))` 接受已经解析的 Json，返回 Report。previous 可省略。已解析值无法恢复被其他解析器丢弃的重复键。
 - `check_json(src, dst)` 和 `compare_json(src, dst, old_src, old_dst)` 直接接收文本并检查输入。返回 JSON 字符串，成功包含 errors、warnings 和 issues，输入异常包含 file 和 error。
+- `audit_many(src, targets)` 返回 BatchReport，`check_many_json(src, targets)` 接受原文文本和非空的译文文本数组，返回 JSON 字符串。
 - `tokens(text)` 返回排序后的占位符列表。完整签名见 pkg.generated.mbti。模块名是本地示例命名空间，尚未发布至包注册表。
 
 ## 实现和边界
 
-`audit.mbt` 递归遍历当前两棵树，同时沿同一路径传递旧版本节点。按对象键或数组下标对齐，整棵子树缺失或类型不匹配时只报根部一次。数组发生重排时需人工确认。数字和布尔值只比较类型。没有历史数据时不会猜测旧译文。
+`audit.mbt` 递归遍历当前两棵树，同时沿同一路径传递旧版本节点。按对象键或数组下标对齐，整棵子树缺失或类型不匹配时只报根部一次。数组发生重排时需人工确认。数字和布尔值只比较类型。没有历史数据时不会猜测旧译文。仅含 Unicode 空白、零宽空格或字节顺序标记的标签按空白处理。
 
-`tokens.mbt` 按字符扫描，识别 `{name}`、`{{name}}`、`${name}`、`{0}` 等，名称限 ASCII 字母、数字、下划线、连字符和点。具名参数按多重集合做差，允许重排但保留次数。支持简单的 %s、%d、%f、%i、%u 及带编号的 %1$s 等。无编号参数按出现位置编号，%% 作为字面百分号处理，反斜杠跳过下一个字符。每串扫描后排序，含 k 个占位符时排序需要 O(k log k) 次比较，两个已排序列表以双指针求差。
+`tokens.mbt` 按字符扫描，识别 `{name}`、`{{name}}`、`${name}`、`{0}` 等，名称支持 ASCII 字母、数字、下划线、连字符、点和 U+4E00 至 U+9FFF 的汉字。具名参数按多重集合做差，允许重排但保留次数。支持 `%s`、`%d`、`%f`、`%i`、`%u`，包括 `%02d`、`%.2f`、`%1$08.3f` 等。保留宽度、精度和格式标志，格式不同也会报告。无编号参数按出现位置编号，%% 作为字面百分号处理，单个反斜杠转义后续起始符，包括双花括号和美元花括号。每串扫描后排序，含 k 个占位符时排序需要 O(k log k) 次比较，两个已排序列表以双指针求差。
 
-仅支持上述语法子集。复杂 ICU MessageFormat、printf 宽度与精度、嵌套表达式或混合模板需额外审查。工具不能判断语义是否正确，也不会修改输入。浏览器版本会整体读取和同步检查文件，大批量输入建议使用命令行。
+仅支持上述语法子集。复杂 ICU MessageFormat、printf 动态宽度、动态精度及长度修饰符、嵌套表达式或混合模板需额外审查。工具不能判断语义是否正确，也不会修改输入。浏览器版本会整体读取和同步检查文件，大批量输入建议使用命令行。
 
 ## 开源说明
 

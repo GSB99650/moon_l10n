@@ -73,6 +73,7 @@ async function test() {
     await page.fill('#search','key184')
     await issues.click()
     assert.equal(await selected('#src'),'184')
+    assert.ok(await page.locator('#src').evaluate(e=>e.scrollLeft>0),'Off-screen selection')
     assert.equal(JSON.parse(await download('#save')).errors,185)
     await page.click('#broken')
     await page.setViewportSize({width:390,height:844})

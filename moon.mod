@@ -1,6 +1,8 @@
 name = "moonl10n/moon_l10n"
 
-version = "0.1.0"
+version = "0.2.0"
+
+repository = "https://github.com/GSB99650/moon_l10n"
 
 license = "MIT"
 
