@@ -49,6 +49,13 @@ fn index_at(value : Json?, i : Int32) -> Json? {
 }
 
 ///|
+/// A resource made entirely of Unicode whitespace, zero-width spaces
+/// or stray byte order marks cannot supply a visible label.
+fn blank(text : String) -> Bool {
+  text.all(fn(c) { c.is_whitespace() || c == '\u{200b}' || c == '\u{feff}' })
+}
+
+///|
 /// Report a missing subtree once at its root. History is only propagated
 /// through matching containers, so a numeric object key is not an array index.
 fn walk(
@@ -113,7 +120,7 @@ fn walk(
       }
     }
     (String(a), String(b)) => {
-      if b.trim().is_empty() && !a.trim().is_empty() {
+      if blank(b) && !blank(a) {
         out.push({ code: "empty", path, expected: a, actual: b, })
         return
       }

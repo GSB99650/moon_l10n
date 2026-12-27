@@ -9,7 +9,12 @@ pub fn tokens(text : String) -> Array[String] {
   let mut slot = 0
   while i < n {
     if chars[i] == '\\' {
-      i += 2
+      // Escape the entire opener. Otherwise the second brace in
+      // a double-brace or dollar-brace token becomes a false match.
+      let wide = i + 2 < n &&
+        (chars[i + 1] == '$' || chars[i + 1] == '{') &&
+        chars[i + 2] == '{'
+      i += if wide { 3 } else { 2 }
       continue
     }
     if chars[i] == '%' && i + 1 < n {
@@ -21,11 +26,35 @@ pub fn tokens(text : String) -> Array[String] {
       while j < n && chars[j].is_ascii_digit() {
         j += 1
       }
-      let numbered = j > i + 1 && j < n && chars[j] == '$'
+      let numbered = j > i + 1 &&
+        chars[i + 1] != '0' &&
+        j < n &&
+        chars[j] == '$'
       if numbered {
         j += 1
+      } else {
+        j = i + 1
       }
-      if (numbered || j == i + 1) && j < n && "sdfiu".contains_char(chars[j]) {
+      // Keep literal width and precision in the token. A format change
+      // can silently round prices or remove leading zeroes from IDs.
+      while j < n && "-+0#".contains_char(chars[j]) {
+        j += 1
+      }
+      while j < n && chars[j].is_ascii_digit() {
+        j += 1
+      }
+      if j < n && chars[j] == '.' {
+        j += 1
+        let digits = j
+        while j < n && chars[j].is_ascii_digit() {
+          j += 1
+        }
+        if digits == j {
+          i += 1
+          continue
+        }
+      }
+      if j < n && "sdfiu".contains_char(chars[j]) {
         let spec = String::from_array(chars[i:j + 1])
         if numbered {
           result.push(spec)
@@ -42,20 +71,21 @@ pub fn tokens(text : String) -> Array[String] {
       let double = !dollar && i + 1 < n && chars[i + 1] == '{'
       let start = i + (if dollar || double { 2 } else { 1 })
       let mut j = start
-      while j < n && chars[j].is_ascii_whitespace() {
+      while j < n && chars[j].is_whitespace() {
         j += 1
       }
       let name_start = j
       while j < n &&
             (
               chars[j].is_ascii_alphabetic() ||
+              (chars[j] >= '\u{4e00}' && chars[j] <= '\u{9fff}') ||
               chars[j].is_ascii_digit() ||
               "_.-".contains_char(chars[j])
             ) {
         j += 1
       }
       let end = j
-      while j < n && chars[j].is_ascii_whitespace() {
+      while j < n && chars[j].is_whitespace() {
         j += 1
       }
       if end > name_start &&
