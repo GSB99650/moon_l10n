@@ -8,13 +8,14 @@ for(const field of map[1].split(',')){
   const [id,alias=id]=field.trim().split(/\s+as\s+/)
   names[alias]=id
 }
-if(!names.check_json || !names.compare_json) throw Error('Missing JS bridge functions')
-const data=['en','zh','en.old','zh.old','zh.fixed'].map(n=>read('examples/'+n+'.json').trim())
+if(!names.check_json || !names.compare_json || !names.review_json) throw Error('Missing JS bridge functions')
+const data=['en','zh','en.old','zh.old','zh.fixed','review/en','review/zh','review/en.old'].map(n=>read('examples/'+n+'.json').trim())
 const body = [
   bridge,
-  'const engine = {check:'+names.check_json+',compare:'+names.compare_json+'};',
+  'const engine = {check:'+names.check_json+',compare:'+names.compare_json+',review:'+names.review_json+'};',
   'const samples = '+JSON.stringify(data)+';',
   read('web/locations.js'),
+  read('web/reviews.js'),
   read('web/ui.js')
 ].join('\n').replace(/<\/script/gi,'<\\/script')
 const license = read('LICENSE')+'\n'+read('THIRD_PARTY.md')+'\n'+read('LICENSE-core.txt')

@@ -33,4 +33,3 @@ try {
   }
   console.log('Review round-trip, invalidation and CLI exit codes passed')
 } finally { rmSync(scratch,{recursive:true,force:true}) }
-

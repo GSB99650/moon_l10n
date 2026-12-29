@@ -27,8 +27,10 @@ function refresh() {
   const notice = el('historyNotice')
   notice.hidden = !pending.length
   notice.textContent = '请导入或粘贴' + pending.join('、') + '。'
-  report = pending.length ? null : JSON.parse(historyBox.checked
-    ? engine.compare(...docs) : engine.check(docs[0],docs[1]))
+  report = pending.length ? null : JSON.parse(
+    !historyBox.checked ? engine.check(docs[0],docs[1]) :
+    records.length ? engine.review(...docs,JSON.stringify({version:1,records})) : engine.compare(...docs)
+  )
   render()
 }
 
@@ -47,6 +49,7 @@ function render() {
   list.replaceChildren()
   const r = report
   const blocked = !r || !!r.error
+  renderReviews(r)
   el('save').disabled = blocked
   el('download').disabled = blocked
   el('reportTools').hidden = blocked
@@ -74,14 +77,21 @@ function render() {
     row.append(node('span','tag'+(warning?' warning':''),label),node('code','',item.path),
       node('span','detail',desc),node('span','locate','定位 ↗'))
     row.onclick = ()=>locate(item)
-    list.append(row)
+    if (item.code === 'stale') {
+      const group = node('div','reviewRow','')
+      const review = node('button','openReview','复核')
+      review.setAttribute('aria-label','复核 '+item.path)
+      review.onclick = ()=>beginReview(item)
+      group.append(row,review)
+      list.append(group)
+    } else list.append(row)
   }
   if (matches > limit) {
     el('more').hidden = false
     el('more').textContent = '再显示 '+Math.min(chunk,matches-limit)+' 项（共 '+matches+' 项）'
   }
   if (!matches) {
-    const msg = !r.issues.length ? '✓ 检查通过，未发现规则范围内的问题。'
+    const msg = !r.issues.length ? (r.applied?.length ? '✓ 检查通过，没有待处理的问题。' : '✓ 检查通过，未发现规则范围内的问题。')
       : query ? '当前筛选中没有匹配的路径。' : '本分类下没有问题。'
     list.append(node('div','state',msg))
   }
@@ -125,10 +135,15 @@ function selectPage(idx) {
 
 function reset(mode) {
   if (dirty && !confirm('将替换当前编辑的内容，是否继续？')) return false
+  resetReviews()
   demo = mode !== 'blank'
   docs = demo ? samples.slice(0,4) : Array(4).fill(null)
   names = demo ? ['en.json','zh.json','en.old.json','zh.old.json'] : Array(4).fill('')
   if (mode === 'fixed') { docs[1]=samples[4]; names[1]='zh.fixed.json' }
+  if (mode === 'reviewDemo') {
+    docs = [samples[5],samples[6],samples[7],samples[6]]
+    names = ['en.json','zh.json','en.old.json','zh.json']
+  }
   for (let i=0;i<4;i++) revisions[i]++
   dirty = false
   historyBox.checked = demo
@@ -143,6 +158,7 @@ for (const [i,key] of keys.entries()) {
   const field = el(key)
   field.onscroll = ()=>{ el(key+'Lines').scrollTop = field.scrollTop }
   field.oninput = ()=>{
+    reviewEpoch++
     revisions[offset+i]++
     dirty = true
     docs[offset+i] = field.value
@@ -177,6 +193,7 @@ for (const [i,key] of keys.entries()) {
 
 function install(slot,text,name) {
   if (slot>=2) historyBox.checked = true
+  reviewEpoch++
   docs[slot] = text
   names[slot] = name
   dirty = true
@@ -193,11 +210,12 @@ function download(name,text) {
 }
 el('save').onclick = ()=>download('moonl10n-report.json',JSON.stringify(report,null,2))
 el('download').onclick = ()=>download('moonl10n-target.json',docs[1])
-for (const id of ['blank','broken','fixed']) el(id).onclick = ()=>reset(id)
+for (const id of ['blank','broken','fixed','reviewDemo']) el(id).onclick = ()=>reset(id)
 el('current').onclick = ()=>selectPage(0)
 el('older').onclick = ()=>selectPage(2)
-historyBox.onchange = ()=>{selectPage(0);refresh()}
+historyBox.onchange = ()=>{reviewEpoch++;selectPage(0);refresh()}
 filters.forEach((b,i)=>b.onclick=()=>{filter=i;limit=chunk;render()})
 el('search').oninput = ()=>{limit=chunk;render()}
 el('more').onclick = ()=>{limit+=chunk;render()}
+bindReviews()
 reset('broken')
