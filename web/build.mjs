@@ -1,4 +1,4 @@
-import {readFileSync, mkdirSync, writeFileSync} from 'node:fs'
+import {copyFileSync, readFileSync, mkdirSync, writeFileSync} from 'node:fs'
 const read = file => readFileSync(file,'utf8')
 const bridge=read('_build/js/release/build/bridge/bridge.js')
 const map=bridge.match(/export\s*\{([^}]+)\}/)
@@ -24,3 +24,4 @@ mkdirSync('dist',{recursive:true})
 writeFileSync('dist/MoonL10n.html',html)
 writeFileSync('dist/bridge.mjs',bridge)
 writeFileSync('dist/cli.mjs', read('cli.mjs').replace('./_build/js/release/build/bridge/bridge.js','./bridge.mjs'))
+copyFileSync('_build/wasm/release/build/cmd/check/check.wasm','dist/moonl10n.wasm')
