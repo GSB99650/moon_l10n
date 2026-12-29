@@ -46,6 +46,7 @@ function refresh() {
     !historyBox.checked ? engine.check(docs[0],docs[1]) :
     records.length ? engine.review(...docs,JSON.stringify({version:1,records})) : engine.compare(...docs)
   )
+  paintEditors()
   render()
 }
 
@@ -65,6 +66,8 @@ function render() {
   const r = report
   const blocked = !r || !!r.error
   renderReviews(r)
+  el('repair').disabled = blocked || !r.issues.length
+  el('undoRepair').disabled = !!imports[1]
   el('save').disabled = blocked
   el('download').disabled = blocked
   el('reportTools').hidden = blocked
@@ -113,7 +116,7 @@ function render() {
 }
 
 function locate(item) {
-  if (offset) selectPage(0)
+  if (offset) {selectPage(0);paintEditors()}
   const idx = item.code === 'missing' ? 0 : 1
   const field = el(keys[idx])
   positions[idx] ??= indexValues(field.value)
@@ -122,7 +125,52 @@ function locate(item) {
   field.focus({preventScroll:true})
   field.setSelectionRange(start,end)
   field.scrollTop = Math.max(0,(line-1)*parseFloat(getComputedStyle(field).lineHeight)-field.clientHeight/3)
+  syncEditor(keys[idx])
   field.scrollIntoView({block:'nearest'})
+}
+
+// Paint a read-only layer under the native editor. Source text stays intact.
+// Skip large files and invalid JSON so typing and fallback editing stay cheap.
+function paintEditors() {
+  for (const [i,key] of keys.entries()) {
+    const field=el(key)
+    const layer=el(key+'Paint')
+    const text=field.value
+    field.classList.remove('painted')
+    layer.replaceChildren()
+    if (!report || report.error || !text || text.length>160000) continue
+    const marked=new Map()
+    if (!offset) {
+      for (const issue of report.issues) {
+        if (i!==(issue.code==='missing'?0:1)) continue
+        positions[i] ??= indexValues(text)
+        const range=positions[i].get(issue.path)
+        if (range) marked.set(range[0],['stale','extra'].includes(issue.code)?'hint':'bad')
+      }
+    }
+    const matcher=/"(?:[^"\\]|\\.)*"|true|false|null|-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?/g
+    let start=0
+    const frag=document.createDocumentFragment()
+    for (const m of text.matchAll(matcher)) {
+      frag.append(text.slice(start,m.index))
+      start=m.index+m[0].length
+      const type=m[0][0]!=='"'?'literal':/^\s*:/.test(text.slice(start))?'property':'string'
+      frag.append(node('span',type+' '+(marked.get(m.index)||''),m[0]))
+    }
+    frag.append(text.slice(start)+'\n')
+    layer.append(frag)
+    field.classList.add('painted')
+    syncEditor(key)
+  }
+}
+
+function syncEditor(key) {
+  const field=el(key), layer=el(key+'Paint')
+  el(key+'Lines').scrollTop=field.scrollTop
+  layer.style.height=field.clientHeight+'px'
+  layer.style.width=field.clientWidth+'px'
+  layer.scrollTop=field.scrollTop
+  layer.scrollLeft=field.scrollLeft
 }
 
 function updateLines(key) {
@@ -139,19 +187,24 @@ function selectPage(idx) {
   offset = idx
   buttonState(el('current'),!idx)
   buttonState(el('older'),!!idx)
+  el('repair').hidden = !!idx
   el('older').hidden = !historyBox.checked
   el('mode').textContent = demo ? '内置示例' : '本地文件'
   for (const [i,key] of keys.entries()) {
     el(key).value = docs[idx+i] ?? ''
     el(key+'Name').textContent = names[idx+i]
     updateLines(key)
+    el(key).classList.remove("painted")
+    el(key+"Paint").replaceChildren()
   }
 }
 
 function reset(mode) {
   if (dirty && !confirm('将替换当前编辑的内容，是否继续？')) return false
   resetReviews()
+  clearRepair()
   imports.fill(null)
+  for (const id of ['broken','fixed','reviewDemo']) buttonState(el(id),id===mode)
   demo = mode !== 'blank'
   docs = demo ? samples.slice(0,4) : Array(4).fill(null)
   names = demo ? ['en.json','zh.json','en.old.json','zh.old.json'] : Array(4).fill('')
@@ -172,9 +225,15 @@ function reset(mode) {
 
 for (const [i,key] of keys.entries()) {
   const field = el(key)
-  field.onscroll = ()=>{ el(key+'Lines').scrollTop = field.scrollTop }
+  const layer=node('div','paint','')
+  layer.id=key+'Paint'
+  layer.setAttribute('aria-hidden','true')
+  field.before(layer)
+  field.onscroll = ()=>syncEditor(key)
+  new ResizeObserver(()=>syncEditor(key)).observe(field)
   field.oninput = ()=>{
     reviewEpoch++
+    clearRepair()
     revisions[offset+i]++
     imports[offset+i]=null
     dirty = true
@@ -224,6 +283,7 @@ function install(slot,text,name) {
   }
   imports[slot]=null
   reviewEpoch++
+  clearRepair()
   docs[slot] = text
   names[slot] = name
   dirty = true
@@ -241,11 +301,12 @@ function download(name,text) {
 el('save').onclick = ()=>download('moonl10n-report.json',JSON.stringify(report,null,2))
 el('download').onclick = ()=>download('moonl10n-target.json',docs[1])
 for (const id of ['blank','broken','fixed','reviewDemo']) el(id).onclick = ()=>reset(id)
-el('current').onclick = ()=>selectPage(0)
-el('older').onclick = ()=>selectPage(2)
+el('current').onclick = ()=>{selectPage(0);paintEditors()}
+el('older').onclick = ()=>{selectPage(2);paintEditors()}
 historyBox.onchange = ()=>{reviewEpoch++;selectPage(0);refresh()}
 filters.forEach((b,i)=>b.onclick=()=>{filter=i;limit=chunk;render()})
 el('search').oninput = ()=>{limit=chunk;render()}
 el('more').onclick = ()=>{limit+=chunk;render()}
+bindRepairs()
 bindReviews()
 reset('broken')

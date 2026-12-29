@@ -5,55 +5,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>MoonL10n · 多语言资源检查</title>
-<style>
-:root{--ink:#162942;--muted:#54667e;--green:#006d63;--border:#d9e1e7;--mono:Consolas,'Courier New',monospace}
-*{box-sizing:border-box}body{background:#f3f6f8;color:var(--ink);margin:0;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
-header{background:#10243b;color:white}main,.bar{width:min(1160px,93%);margin:auto}.bar,.row,nav,.brand,.group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row,.bar{justify-content:space-between}.bar{height:67px}.brand{font:700 21px 'Segoe UI',sans-serif;letter-spacing:-.6px}.bar small{font:13px 'Microsoft YaHei';color:#bee6de}.dot{display:inline-block;background:#57dbb9;width:7px;height:7px;border-radius:50%;margin-right:8px}
-main{padding:23px 0}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.6px}h2{font-size:18px}p,footer{color:var(--muted);font-size:13px}button,.load{cursor:pointer;padding:8px 14px;font:600 13px 'Microsoft YaHei',sans-serif;color:var(--ink);border:1px solid #cbd6df;border-radius:7px;background:white}button:hover,.load:hover,button.active{background:#e3f4f0;color:var(--green);border-color:#81bdb2}button:disabled{opacity:.5;cursor:default}button.primary{background:var(--green);color:white;border-color:var(--green)}button.primary:hover{background:#00594e}button:focus-visible,textarea:focus-visible,.load:focus-within{outline:3px solid #67b8db;outline-offset:1px}.switch{display:flex;align-items:center;gap:5px;color:var(--muted);cursor:pointer;font-size:13px}input{accent-color:var(--green)}
-nav{margin:21px 0 12px;justify-content:space-between}nav .group{gap:5px}nav button, #filters button{font-weight:500;background:transparent;border-color:transparent;padding:6px 11px}nav button.active,#filters button.active{background:#d7eee9;color:#00584f;border-color:transparent}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{border:1px solid var(--border);border-radius:12px;background:white;overflow:hidden;box-shadow:0 2px 4px #15284005;min-width:0}.head{padding:10px 16px;background:#fcfdfe;border-bottom:1px solid var(--border)}.name{font:13px var(--mono);color:var(--muted);overflow-wrap:anywhere}.load{border:0;background:none;padding:3px;font-size:12px;color:var(--green)}.load input{position:absolute;width:1px;height:1px;opacity:0}textarea{display:block;resize:vertical;height:266px;width:100%;border:none;padding:13px 19px;font:14px/1.5 var(--mono);color:#143d52;tab-size:2;white-space:pre;outline-offset:-3px!important}#report{margin:20px 0 16px}#report>.row{padding:14px 18px}.issue{display:grid;grid-template-columns:94px 25% auto;align-items:center;gap:16px;border-top:1px solid #e7ecef;padding:11px 20px;overflow-wrap:anywhere}.issue code{font:600 14px var(--mono);white-space:pre-wrap}.tag{font-weight:600;font-size:12px;color:#ad3236;background:#ffefef;border-radius:5px;text-align:center;padding:3px 6px}.warning{color:#8d5504;background:#fff3d9}.detail{color:#43526b;font-size:13px;white-space:pre-wrap}.state{padding:20px;border-top:1px solid var(--border);color:var(--green);overflow-wrap:anywhere}.fail{color:#a21f29}footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.version{font-family:var(--mono)}[hidden]{display:none!important}
-@media(max-width:730px){.grid{grid-template-columns:1fr}.issue{grid-template-columns:90px auto;gap:8px 12px;padding:10px 14px}.detail{grid-column:1/-1}.bar{height:58px}.group{gap:6px}#filters button{padding:5px 8px}h1{font-size:23px}textarea{height:223px;font-size:13px}.bar small{font-size:12px}.name{max-width:145px}.head{padding:10px 12px}}
-#mode{font-size:12px;color:var(--green);background:#e4f2ef;padding:3px 9px;border-radius:5px}
-.editor{display:flex;position:relative;padding-left:44px}
-.editor pre{position:absolute;width:44px;top:0;left:0;height:100%;margin:0;padding:13px 10px 50px 0;background:#f7fafb;border-right:1px solid #edf1f4;text-align:right;color:#758697;overflow:hidden;user-select:none}
-.editor textarea,.editor pre{font:14px/21px var(--mono)}.editor textarea{padding-left:13px;height:345px;min-height:120px;min-width:0}
-textarea::selection{background:#a0ebd8;color:#123748}
-#search{font:13px 'Microsoft YaHei',sans-serif;border-radius:7px;padding:7px 12px;border:1px solid var(--border);width:200px}
-#filters{gap:4px}#more{display:block;margin:12px auto}
-.issue{grid-template-columns:94px minmax(90px,25%) minmax(0,1fr) 48px;font-weight:400;width:100%;border-width:1px 0 0;text-align:left;border-radius:0;line-height:1.6}
-.issue:hover,.issue:focus-visible{background:#f1faf8;border-color:#d7eee9;outline-offset:-3px}.locate{color:var(--green);font-size:12px;text-align:right}
-@media(max-width:730px){.editor textarea,.editor pre{font-size:13px;line-height:20px}.editor textarea{height:205px}.issue{grid-template-columns:84px minmax(0,1fr) 46px}.locate{grid-column:3;grid-row:1}.detail{grid-row:2}#reportTools{width:100%;justify-content:space-between}#search{flex:1;min-width:115px}#report>.row{padding:12px}.head .group{min-width:0;max-width:73%}.name{max-width:100%}#reportTools{gap:6px}.group button{padding:7px 9px}}
-#reviewBar{padding:9px 18px 10px;background:#f5faf9;border-top:1px solid var(--border);color:var(--green);font-size:13px}
-#reviewBar button,.openReview,.decision button{font-size:12px;padding:5px 10px}
-#reviewBar summary{cursor:pointer;font-weight:600;margin:8px 0}
-.reviewRow{display:flex;align-items:center;border-top:1px solid #e7ecef;background:white}
-.reviewRow .issue{border:0;flex:1;min-width:0}
-.openReview{margin-right:15px;color:var(--green);border-color:#8cc7bc}
-.decision{display:grid;grid-template-columns:64px minmax(100px,24%) 1fr auto;gap:12px;align-items:center;overflow-wrap:anywhere;padding:8px 0;border-top:1px solid var(--border)}
-.unmatched{color:#945712}
-#reviewMessage,#dialogError{color:#9e3034;overflow-wrap:anywhere}
-dialog{max-width:min(480px,88vw);width:100%;border:none;border-radius:14px;box-shadow:0 15px 70px #12283e45;color:var(--ink);padding:24px}
-dialog::backdrop{background:#142c466b}
-dialog code{display:block;color:var(--green);overflow-wrap:anywhere;margin-top:5px}
-dialog dl{display:grid;grid-template-columns:68px 1fr;gap:12px;padding:16px;border-radius:8px;background:#f4f7f9}
-dialog dt{color:var(--muted)}dialog dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:18vh;overflow:auto}
-dialog textarea{border:1px solid var(--border);border-radius:7px;height:80px;margin:5px 0 9px;white-space:pre-wrap;font-family:inherit;padding:10px}
-dialog .group{justify-content:flex-end;margin-top:18px}
-@media(max-width:730px){.decision{grid-template-columns:50px 1fr auto}.decision .detail{grid-column:1/-1}.reviewRow{display:grid;grid-template-columns:1fr auto}.reviewRow .issue{grid-template-columns:81px 1fr;gap:6px}.reviewRow .locate{display:none}.openReview{margin-right:8px}#reviewBar{padding:10px 12px}}
-</style>
+<style>/*STYLE*/</style>
 </head>
 <body>
-<header><div class="bar"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#70e0c5"/><path fill="#10243b" d="M20 6a12 12 0 1 0 10 17A11 11 0 0 1 20 6Z"/><path d="m20 15 3 3 6-7" stroke="#10243b" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>MoonL10n</div><small><span class="dot"></span>本地运行 · 数据不上传</small></div></header>
+<header><div class="bar"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#70e0c5"/><path fill="#10243b" d="M20 6a12 12 0 1 0 10 17A11 11 0 0 1 20 6Z"/><path d="m20 15 3 3 6-7" stroke="#10243b" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>MoonL10n <span class="ver">v{{VERSION}}</span></div>
+<div class="group presets"><button id="broken">问题示例</button><button id="fixed">修复示例</button><button id="reviewDemo">复核示例</button></div>
+<small><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3 4 6v6q1 6 8 9 7-3 8-9V6Z M8.5 12l2.4 2.3 4.8-5"/></svg> 本地运行 · 数据不上传</small></div></header>
 <main>
-<div class="row"><div><h1>多语言资源检查</h1><p>点击检查结果可定位到对应字段。导入本地文件时会清除示例。</p></div>
-<div class="group"><button id="blank">新建检查</button><button id="broken">问题示例</button><button id="fixed">修复示例</button><button id="reviewDemo">复核示例</button><button id="download">下载当前译文</button><button class="primary" id="save">导出报告 ↓</button></div></div>
+<div class="row hero"><div><h1>多语言资源检查</h1><p>对照两版 JSON，定位翻译问题，预览并修复译文。</p></div>
+<div class="group actions">
+<button id="blank"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> 新建检查</button>
+<button id="save"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h4"/></svg> 导出报告</button>
+<button id="download"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> 下载当前译文</button>
+<button id="repair" class="primary"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M4 21l-2-2L14 7l3 3L5 22zM11 10l3 3M6 2v6M3 5h6M20 2v4M18 4h4M19 14v6M16 17h6"/></svg> 自动修复</button>
+</div></div>
+<div class="notice"><span role="status" id="repairNotice"></span><button id="undoRepair" hidden><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M8 5l-5 5 5 5M3 10h11a6 6 0 0 1 0 12"/></svg> 撤销修改</button></div>
 <nav><div class="group"><button class="active" id="current">当前版本</button><button id="older">上一版本</button></div><div class="group"><span id="mode"></span><label class="switch"><input id="history" type="checkbox" checked>对照上一版本</label></div></nav>
 <p id="historyNotice" role="status" hidden style="margin:0 0 12px;color:#8d5504"></p>
 <div class="grid">
-<section class="panel"><div class="head row"><div class="group"><b>原文</b><span class="name" id="srcName"></span></div><label class="load">导入 JSON<input type="file" accept=".json" id="srcFile"></label></div><div class="editor"><pre aria-hidden="true" id="srcLines"></pre><textarea id="src" aria-label="原文 JSON" spellcheck="false" placeholder="粘贴原文 JSON 或导入本地文件"></textarea></div></section>
-<section class="panel"><div class="head row"><div class="group"><b>译文</b><span class="name" id="dstName"></span></div><label class="load">导入 JSON<input type="file" accept=".json" id="dstFile"></label></div><div class="editor"><pre aria-hidden="true" id="dstLines"></pre><textarea id="dst" aria-label="译文 JSON" spellcheck="false" placeholder="粘贴译文 JSON 或导入本地文件"></textarea></div></section>
+<section class="panel"><div class="head row"><div class="group"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M9 3H7Q5 3 5 6V9Q5 12 2 12Q5 12 5 15V18Q5 21 7 21H9M15 3H17Q19 3 19 6V9Q19 12 22 12Q19 12 19 15V18Q19 21 17 21H15"/></svg><b>原文</b><span class="name" id="srcName"></span></div><label class="load"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg> 导入 JSON<input type="file" accept=".json" id="srcFile"></label></div><div class="editor"><pre aria-hidden="true" id="srcLines"></pre><textarea id="src" aria-label="原文 JSON" spellcheck="false" placeholder="粘贴原文 JSON 或导入本地文件"></textarea></div></section>
+<section class="panel"><div class="head row"><div class="group"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h12M9 2v3M12 5Q11 13 3 16M5 8q2 5 7 7M12 21l5-12 5 12M14 17h6"/></svg><b>译文</b><span class="name" id="dstName"></span></div><label class="load"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg> 导入 JSON<input type="file" accept=".json" id="dstFile"></label></div><div class="editor"><pre aria-hidden="true" id="dstLines"></pre><textarea id="dst" aria-label="译文 JSON" spellcheck="false" placeholder="粘贴译文 JSON 或导入本地文件"></textarea></div></section>
 </div>
-<section class="panel" id="report"><div class="row"><h2 id="summary" aria-live="polite">检查结果</h2><div class="group" id="reportTools"><input type="search" id="search" aria-label="搜索字段路径" placeholder="搜索字段路径"><div class="group" id="filters"><button class="active">全部</button><button>错误</button><button>提醒</button></div></div></div>
+<section class="panel" id="report"><div class="row"><div class="heading"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg><h2 id="summary" aria-live="polite">检查结果</h2></div><div class="group" id="reportTools"><label class="searchbox"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input type="search" id="search" aria-label="搜索字段路径" placeholder="搜索字段路径"></label><div class="group" id="filters"><button class="active">全部</button><button>错误</button><button>提醒</button></div></div></div>
 <div id="reviewBar" hidden>
   <div class="row"><strong id="reviewCounts"></strong><div class="group">
     <label class="load">导入复核记录<input id="importReviews" type="file" accept=".json"></label>
@@ -63,7 +36,7 @@ dialog .group{justify-content:flex-end;margin-top:18px}
   <details id="decisions"><summary>查看或撤销复核记录</summary><div id="decisionList"></div></details>
 </div>
 <div id="list"></div><button hidden id="more"></button></section>
-<footer><span>路径按 JSON Pointer 表示，数组下标从 0 开始。提醒项需人工复核。</span><span class="version">MoonBit / MoonL10n v{{VERSION}}</span></footer>
+<footer><span>路径按 JSON Pointer 表示，数组下标从 0 开始。提醒项需人工复核。</span><span class="version">Built with MoonBit</span></footer>
 </main>
 <dialog id="reviewDialog" aria-labelledby="reviewTitle">
   <form id="reviewForm">
@@ -75,6 +48,14 @@ dialog .group{justify-content:flex-end;margin-top:18px}
     <p id="dialogError" role="alert"></p>
     <div class="group"><button type="button" id="cancelReview">返回编辑</button><button id="confirmReview" class="primary" type="submit">确认保留译文</button></div>
   </form>
+</dialog>
+<dialog id="repairDialog" aria-labelledby="repairTitle">
+  <h2 id="repairTitle"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M4 21l-2-2L14 7l3 3L5 22zM11 10l3 3M6 2v6M3 5h6M20 2v4M18 4h4M19 14v6M16 17h6"/></svg> 自动修复预览</h2>
+  <p id="repairInfo"></p>
+  <div id="repairList"></div>
+  <p id="repairError" role="alert"></p>
+  <p>仅更新当前译文，可撤销上一次修改。原文件不会被覆盖。</p>
+  <div class="group"><button id="cancelRepair">取消</button><button id="applyRepair" class="primary">应用修改</button></div>
 </dialog>
 <script type="module">
 /*APP*/
