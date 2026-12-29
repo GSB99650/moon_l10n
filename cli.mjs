@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs'
-import { check_json, compare_json, check_many_json } from './_build/js/release/build/bridge/bridge.js'
+import { check_json, compare_json, review_json, check_many_json } from './_build/js/release/build/bridge/bridge.js'
 
 const usage = [
-  'node cli.mjs SOURCE TARGET [--previous OLD_SOURCE OLD_TARGET] [--json] [--strict]',
+  'node cli.mjs SOURCE TARGET [--previous OLD_SOURCE OLD_TARGET [--reviews FILE]] [--json] [--strict]',
   'node cli.mjs --batch SOURCE TARGET [TARGET ...] [--json] [--strict]'
 ].join('\n')
 const argv = process.argv.slice(2)
@@ -36,6 +36,13 @@ function run() {
   const flags = ['--json','--strict','--batch']
   if (flags.some(f => argv.indexOf(f) !== argv.lastIndexOf(f))) throw Error(usage)
   const args = argv.filter(x => !flags.includes(x))
+  const review = args.indexOf('--reviews')
+  let recordsFile
+  if (review !== -1) {
+    if (batch || args.length !== 7 || review !== 5 || args[6].startsWith('--')) throw Error(usage)
+    recordsFile = args[6]
+    args.splice(5,2)
+  }
   const previous = !batch && args.length === 5 && args[2] === '--previous'
   if (args.length < 2 || (!batch && args.length !== 2 && !previous)) throw Error(usage)
   const files = args.filter((_, i) => !previous || i !== 2)
@@ -44,6 +51,7 @@ function run() {
   const roles = ['source', 'target', 'previousSource', 'previousTarget']
   const texts = files.map((file,i) => load(file, batch && i ? 'target['+(i-1)+']' : roles[i]))
   const r = JSON.parse(batch ? check_many_json(texts[0],texts.slice(1))
+    : recordsFile !== undefined ? review_json(...texts,load(recordsFile,'reviews'))
     : previous ? compare_json(...texts) : check_json(...texts))
   if (batch && !r.error && r.reports.length !== files.length-1) {
     throw Error('Incomplete batch result')
@@ -56,7 +64,14 @@ function run() {
       display(report)
     }
     console.log('Total:',r.errors+' error(s), '+r.warnings+' warning(s)')
-  } else display(r)
+  } else {
+    display(r)
+    if (r.applied) {
+      for (const d of r.applied) console.log('reviewed',JSON.stringify(d.path),JSON.stringify(d.reason))
+      for (const d of r.unused) console.log('unused review',JSON.stringify(d.path))
+      console.log(r.applied.length+' applied, '+r.unused.length+' unused')
+    }
+  }
   if (r.error) return 2
   return r.errors || (argv.includes('--strict') && r.warnings) ? 1 : 0
 }

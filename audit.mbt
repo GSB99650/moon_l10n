@@ -59,6 +59,13 @@ fn blank(text : String) -> Bool {
 }
 
 ///|
+priv struct WalkState {
+  out : Array[Finding]
+  cache : Catalog?
+  reviews : ReviewIndex?
+}
+
+///|
 /// Report a missing subtree once at its root. History is only propagated
 /// through matching containers, so a numeric object key is not an array index.
 fn walk(
@@ -67,16 +74,16 @@ fn walk(
   prev_src : Json?,
   prev_dst : Json?,
   path : String,
-  out : Array[Finding],
-  cache : Catalog?,
+  state : WalkState,
 ) -> Unit {
+  let out = state.out
   if kind(src) != kind(dst) {
     out.push({ code: "type", path, expected: kind(src), actual: kind(dst), })
     return
   }
   match (src, dst) {
     (Object(a), Object(b)) => {
-      let keys = match cache {
+      let keys = match state.cache {
         Some(c) => c.keys.get_or_init(path, fn() { sorted_keys(a) })
         None => sorted_keys(a)
       }
@@ -99,8 +106,7 @@ fn walk(
               field_at(prev_src, k),
               field_at(prev_dst, k),
               p,
-              out,
-              cache,
+              state,
             )
           }
         }
@@ -124,15 +130,7 @@ fn walk(
       for i, v in a {
         let p = child(path, i.to_string())
         if i < b.length() {
-          walk(
-            v,
-            b[i],
-            index_at(prev_src, i),
-            index_at(prev_dst, i),
-            p,
-            out,
-            cache,
-          )
+          walk(v, b[i], index_at(prev_src, i), index_at(prev_dst, i), p, state)
         } else {
           out.push({ code: "missing", path: p, expected: kind(v), actual: "", })
         }
@@ -151,7 +149,7 @@ fn walk(
         out.push({ code: "empty", path, expected: a, actual: b, })
         return
       }
-      let left = match cache {
+      let left = match state.cache {
         Some(c) => c.params.get_or_init(a, fn() { tokens(a) })
         None => tokens(a)
       }
@@ -167,7 +165,10 @@ fn walk(
       }
       match (prev_src, prev_dst) {
         (Some(String(old)), Some(String(prior))) if old != a && prior == b =>
-          out.push({ code: "stale", path, expected: a, actual: old, })
+          match state.reviews {
+            Some(index) if index.accept(path, old, a, b) => ()
+            _ => out.push({ code: "stale", path, expected: a, actual: old, })
+          }
         _ => ()
       }
     }
@@ -188,11 +189,13 @@ fn compare(
   dst : Json,
   previous : (Json, Json)?,
   cache : Catalog?,
+  review~ : ReviewIndex? = None,
 ) -> Report {
   let issues = []
+  let state : WalkState = { out: issues, cache, reviews: review, }
   match previous {
-    Some((a, b)) => walk(src, dst, Some(a), Some(b), "", issues, cache)
-    None => walk(src, dst, None, None, "", issues, cache)
+    Some((a, b)) => walk(src, dst, Some(a), Some(b), "", state)
+    None => walk(src, dst, None, None, "", state)
   }
   let mut warnings = 0
   for item in issues {

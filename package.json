@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "build": "moon build --target js --release && node web/build.mjs",
-    "test": "moon test --target wasm-gc && moon test --target js && npm run build && node tools/smoke.mjs && node tools/batch-test.mjs && node tools/load-test.mjs"
+    "test": "moon test --target wasm-gc && moon test --target js && npm run build && node tools/smoke.mjs && node tools/batch-test.mjs && node tools/review-test.mjs && node tools/load-test.mjs"
   }
 }

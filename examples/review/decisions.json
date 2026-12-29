@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "path": "/auth/action",
+      "before": "Log in",
+      "after": "Sign in",
+      "translation": "登录",
+      "reason": "两版英文指向同一个登录按钮，中文沿用产品术语“登录”。"
+    }
+  ]
+}

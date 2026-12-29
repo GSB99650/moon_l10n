@@ -18,9 +18,16 @@ pub fn compare_json(String, String, String, String) -> String
 
 pub fn prepare(@json.Json) -> Catalog
 
+pub fn review(@json.Json, @json.Json, previous~ : (@json.Json, @json.Json), records~ : Array[Decision]) -> ReviewReport raise ReviewError
+
+pub fn review_json(String, String, String, String, String) -> String
+
 pub fn tokens(String) -> Array[String]
 
 // Errors
+pub(all) suberror ReviewError {
+  BadDecision(String)
+}
 
 // Types and methods
 #derive(@json.ToJson)
@@ -32,6 +39,15 @@ pub(all) struct BatchReport {
 
 type Catalog
 pub fn Catalog::audit(Self, @json.Json, previous? : (@json.Json, @json.Json)) -> Report
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Decision {
+  path : String
+  before : String
+  after : String
+  translation : String
+  reason : String
+}
 
 #derive(Eq, @json.ToJson)
 pub(all) struct Finding {
@@ -46,6 +62,15 @@ pub(all) struct Report {
   errors : Int32
   warnings : Int32
   issues : Array[Finding]
+}
+
+#derive(@json.ToJson)
+pub(all) struct ReviewReport {
+  errors : Int32
+  warnings : Int32
+  issues : Array[Finding]
+  applied : Array[Decision]
+  unused : Array[Decision]
 }
 
 // Type aliases
