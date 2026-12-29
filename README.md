@@ -5,7 +5,7 @@ MoonL10n 是一个用 MoonBit 编写的多语言 JSON 检查库。可直接读�
 - **试用期从 7 天变为 30 天**，中文界面仍写着 7 天。键名和类型都没变，跨版本检查会找出这条可能过期的译文。
 - **Log in 改成 Sign in**，中文仍是“登录”。译者可记录保留理由，下次检查只对完全匹配的这次变更生效。
 
-[复验清单](docs/verification.md) · [复核操作指南](docs/review.md) · [MoonBit 接口](pkg.generated.mbti) · [示例文件](examples)
+[复验清单](docs/verification.md) · [技术设计与变更记录](docs/design.md) · [复核操作指南](docs/review.md) · [MoonBit 接口](pkg.generated.mbti) · [示例文件](examples)
 
 ## 快速验证
 
@@ -56,11 +56,12 @@ moon run --target wasm cmd/check -- --batch examples/en.json examples/zh.fixed.j
 测试环境为 Windows x64，moon 0.1.20261218、moonc v1.0.0-rc3、Node.js 24.20.0。使用 [MoonBit 工具链](https://www.moonbitlang.com/download/) 和 Node.js，项目仅依赖 MoonBit 标准库和 Node 内置模块，无需 npm install。所有命令均从项目根目录执行。Windows 若限制运行 npm.ps1，请用 npm.cmd。
 
 ```sh
-moon check
-npm test
+npm run verify
 ```
 
-`npm test` 在 Wasm GC 与 JS 上分别运行 88 个测试，Wasm 上运行 94 个测试（含 6 个文件命令测试），再构建网页和两个命令行入口，验证复核记录、批量一致性、跨入口退出码与万键样例。只构建时运行 `npm run build`。只验证核心时运行 `moon test --target wasm-gc`。dist 为生成目录，不必提交到 Git。
+`npm run verify` 先检查代码格式与三个目标的编译警告，再执行 `npm test`，最后核对演示输出、文档本地链接、版本号和离线页内置的许可文本。首次运行会在本地生成构建目录。
+
+`npm test` 在 Wasm GC 与 JS 上分别运行 108 个测试，Wasm 上运行 114 个测试（含 6 个文件命令测试），再构建网页和两个命令行入口，验证复核记录、批量一致性、跨入口退出码与万键样例。只构建时运行 `npm run build`。只验证核心时运行 `moon test --target wasm-gc`。dist 为生成目录，不必提交到 Git。
 
 合成数据测试生成 10,000 个键，每隔 100 个键交替注入一种问题，逐项核对 50 条 stale 和 50 条 placeholder 的路径。运行耗时仅供本机参考。
 

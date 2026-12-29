@@ -19,7 +19,7 @@ const body = [
   read('web/ui.js')
 ].join('\n').replace(/<\/script/gi,'<\\/script')
 const license = read('LICENSE')+'\n'+read('THIRD_PARTY.md')+'\n'+read('LICENSE-core.txt')
-const html=read('web/index.html').replace('/*APP*/',()=>body).replace('<!--LICENSE-->',()=>'<!--'+license.replaceAll('--','- -')+'-->')
+const html=read('web/index.html').replace('{{VERSION}}',JSON.parse(read('package.json')).version).replace('/*APP*/',()=>body).replace('<!--LICENSE-->',()=>'<!--'+license.replaceAll('--','- -')+'-->')
 mkdirSync('dist',{recursive:true})
 writeFileSync('dist/MoonL10n.html',html)
 writeFileSync('dist/bridge.mjs',bridge)

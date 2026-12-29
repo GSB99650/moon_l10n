@@ -12,6 +12,7 @@ async function test() {
     page.setDefaultTimeout(4000)
     const errors = []
     page.on('pageerror',e=>errors.push(e.message))
+    page.on('request',r=>{if (/^https?:/.test(r.url())) errors.push('Unexpected network request')})
     page.on('dialog',dialog=>dialog.accept())
     await page.goto(pathToFileURL(resolve('dist/MoonL10n.html')).href)
     const issues = page.locator('.issue')
