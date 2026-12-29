@@ -1,8 +1,11 @@
 # MoonL10n
 
-多语言 JSON 资源检查与跨版本译文复核工具。核心库使用 MoonBit 编写，网页和命令行共用同一份编译结果。
+MoonL10n 是一个用 MoonBit 编写的多语言 JSON 检查库。可直接读取文件、批量检查多份译文，也可以在离线网页中定位问题、记录复核理由。
 
-某个产品将试用期从 7 天延长到 30 天。两个版本都有 `account.trial`，译文也不为空。只有拿到前后两个版本的原文和译文，才知道源文案变过，而译文仍是“免费试用 7 天”。MoonL10n 把这条记录交给译者复核。
+- **试用期从 7 天变为 30 天**，中文界面仍写着 7 天。键名和类型都没变，跨版本检查会找出这条可能过期的译文。
+- **Log in 改成 Sign in**，中文仍是“登录”。译者可记录保留理由，下次检查只对完全匹配的这次变更生效。
+
+[复验清单](docs/verification.md) · [复核操作指南](docs/review.md) · [MoonBit 接口](pkg.generated.mbti) · [示例文件](examples)
 
 ## 快速验证
 
@@ -20,6 +23,17 @@ moon run cmd/demo
 | 加入上个版本 | 4 | 2 | 新增 `/account/trial` 复核提醒 |
 | 换成修复后的译文 | 0 | 0 | 所有规则通过 |
 
+## 直接用 MoonBit 检查文件
+
+下面两条命令只需 MoonBit 工具链。第一条检查一份修复后的中文译文，第二条批量检查中文和日文。文件读写相关的标准库接口需要这里指定的 `wasm` 目标。
+
+```sh
+moon run --target wasm cmd/check -- examples/en.json examples/zh.fixed.json --strict
+moon run --target wasm cmd/check -- --batch examples/en.json examples/zh.fixed.json examples/ja.json --strict
+```
+
+两条均应返回 0。将第一条的 `zh.fixed.json` 改成 `zh.json` 即可看到失败报告。命令行输出 JSON，支持下文介绍的 `--previous`、`--reviews` 和 `--batch`。已拿到预编译包时，也可使用 `moonrun dist/moonl10n.wasm examples/en.json examples/zh.fixed.json`。
+
 ## 离线网页
 
 从源码开始，执行 `npm run build` 后打开 **dist/MoonL10n.html**。如果使用含 dist 的预编译包，直接双击即可。页面不请求网络，不会自动写入原文件。
@@ -31,6 +45,12 @@ moon run cmd/demo
 3. 选择“新建检查”后分别粘贴或导入两份 JSON。首次从示例导入本地文件会清空示例。勾选版本对照后，请在“上一版本”中补齐历史文件。未填齐时不会输出检查通过的结果。
 4. “下载当前译文”保存当前版本的译文副本，不自动修改内容。“导出报告”始终包含全部问题，包括筛选之外和未展开的条目。刷新会清空工作区。报告可能含有原文片段。
 
+### 人工复核与撤销
+
+选择“复核示例”，点击 `/auth/action` 右侧的“复核”，输入沿用“登录”的理由并确认。可以撤销决定，也能导出记录供命令行使用。每条记录都绑定完整路径、上一版原文、当前原文和译文。将当前原文改成 `Continue`，旧决定会移入“未匹配”，并重新出现复核提醒。
+
+复核记录不能跳过空译文或占位符错误。文件包含原文、译文和理由，请按项目及语种分别保存，刷新前请导出。参见[复核示例和文件格式](docs/review.md)。
+
 ## 构建与复验
 
 测试环境为 Windows x64，moon 0.1.20261218、moonc v1.0.0-rc3、Node.js 24.20.0。使用 [MoonBit 工具链](https://www.moonbitlang.com/download/) 和 Node.js，项目仅依赖 MoonBit 标准库和 Node 内置模块，无需 npm install。所有命令均从项目根目录执行。Windows 若限制运行 npm.ps1，请用 npm.cmd。
@@ -40,15 +60,15 @@ moon check
 npm test
 ```
 
-`npm test` 分别在 Wasm GC 与 JS 目标运行同一组 68 个测试，再编译 JS、生成 dist 目录，并执行命令行、批量一致性与万键测试。只构建时运行 `npm run build`。只验证核心时运行 `moon test --target wasm-gc`。dist 为生成目录，不必提交到 Git。
+`npm test` 在 Wasm GC 与 JS 上分别运行 88 个测试，Wasm 上运行 94 个测试（含 6 个文件命令测试），再构建网页和两个命令行入口，验证复核记录、批量一致性、跨入口退出码与万键样例。只构建时运行 `npm run build`。只验证核心时运行 `moon test --target wasm-gc`。dist 为生成目录，不必提交到 Git。
 
 合成数据测试生成 10,000 个键，每隔 100 个键交替注入一种问题，逐项核对 50 条 stale 和 50 条 placeholder 的路径。运行耗时仅供本机参考。
 
 可选浏览器测试需另外安装 Playwright 并准备 Chrome。构建后运行 `node tools/browser-test.cjs`。已安装 Edge 时可设置环境变量 `BROWSER_CHANNEL=msedge`。测试覆盖导入、报告下载、历史对照、路径定位、长列表、移动端宽度和异常输入。
 
-## 命令行
+## Node.js 命令行
 
-从 GitHub 克隆后请先执行 npm run build。若使用预编译包，仅需 Node.js。下列第一条命令预期返回 1，第二条预期返回 0。
+从 GitHub 克隆后请先执行 `npm run build`。若使用预编译包，仅需 Node.js。下列第一条命令预期返回 1，第二条预期返回 0。
 
 ```sh
 node dist/cli.mjs examples/en.json examples/zh.json --previous examples/en.old.json examples/zh.old.json
@@ -59,6 +79,14 @@ node dist/cli.mjs examples/en.json examples/zh.fixed.json --previous examples/en
 - `--json` 输出机器可读报告。`--strict` 允许 CI 在只有提醒时也拦截提交。
 - 退出码 0 表示通过，1 表示有错误或严格模式下有提醒，2 表示参数、文件或 JSON 输入异常。
 - 默认输入为 UTF-8 JSON 对象。拒绝重复键和非对象根。读取或解码失败时，JSON 报告的 file 字段标明 source、target、previousSource 或 previousTarget，不输出本机路径。建议将含原文的报告保留在项目内部。
+
+### 使用译者确认记录
+
+```sh
+node dist/cli.mjs examples/review/en.json examples/review/zh.json --previous examples/review/en.old.json examples/review/zh.json --reviews examples/review/decisions.json --strict --json
+```
+
+这条命令会列出 1 条已应用的记录，严格模式通过。去掉 `--reviews examples/review/decisions.json` 后，恢复 1 条提醒，严格模式返回 1。复核文件仅与 `--previous` 一起使用，输入格式错误返回 2。
 
 ### 多语种批量检查
 
@@ -101,12 +129,15 @@ node dist/cli.mjs --batch examples/en.json examples/zh.fixed.json examples/ja.js
 test "detect changed variable" {
   let src : Json = { "greet": "Hi {name}" }
   let dst : Json = { "greet": "你好 {user}" }
-  let r = @l10n.audit(src, dst)
+  let catalog = @l10n.prepare(src)
+  let r = catalog.audit(dst)
   assert_true(r.errors == 1)
   assert_true(r.issues[0].path == "/greet")
 }
 ```
 
+- `prepare(src)` 建立原文快照，按需缓存排序后的键与占位符。可反复调用 `catalog.audit(dst)`。原文发生变化后需重新创建快照。只检查一次时可以直接用 `audit`。
+- `review(src, dst, previous=(old_src, old_dst), records=decisions)` 返回 `ReviewReport`，在普通报告字段之外列出 `applied` 和 `unused`。结构错误的记录会抛出 `ReviewError`。文本入口为 `review_json`。
 - `audit(src, dst, previous=(old_src, old_dst))` 接受已经解析的 Json，返回 Report。previous 可省略。已解析值无法恢复被其他解析器丢弃的重复键。
 - `check_json(src, dst)` 和 `compare_json(src, dst, old_src, old_dst)` 直接接收文本并检查输入。返回 JSON 字符串，成功包含 errors、warnings 和 issues，输入异常包含 file 和 error。
 - `audit_many(src, targets)` 返回 BatchReport，`check_many_json(src, targets)` 接受原文文本和非空的译文文本数组，返回 JSON 字符串。

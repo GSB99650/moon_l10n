@@ -48,18 +48,19 @@ fn main {
     { "account": { "trial": "Free for 7 days" } },
     { "account": { "trial": "免费试用 7 天" } },
   )
-  let current = @l10n.audit(source, target)
+  let plan = @l10n.prepare(source)
+  let current = plan.audit(target)
   println(
     "仅检查当前版本    \{current.errors} 个错误，\{current.warnings} 个提醒",
   )
-  let report = @l10n.audit(source, target, previous~)
+  let report = plan.audit(target, previous~)
   println(
     "加入上一版本对照  \{report.errors} 个错误，\{report.warnings} 个提醒",
   )
   for item in report.issues {
     print_finding(item)
   }
-  let clean = @l10n.audit(source, fixed, previous~)
+  let clean = plan.audit(fixed, previous~)
   println(
     "修复后再次检查    \{clean.errors} 个错误，\{clean.warnings} 个提醒",
   )
