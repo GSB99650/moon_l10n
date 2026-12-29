@@ -125,6 +125,10 @@ async function test() {
     const key = 'a~/"中🌛'
     const src = JSON.stringify({a:[],b:{},[key]:[{}, {label:'Hi {name}'}]})
     const dst = JSON.stringify({a:[],b:{},[key]:[{}, {label:'<em>Hi</em>'}]}).replace('label','la\\u0062el')
+    await page.fill('#src','{"x":'+'['.repeat(1500)+'0'+']'.repeat(1500)+'}')
+    await page.fill('#dst','{}')
+    assert.match(await page.innerText('#list'),/256/)
+    assert.ok(await page.isDisabled('#save'))
     await page.fill('#src',src)
     await page.fill('#dst',dst)
     await issues.click()

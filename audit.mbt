@@ -212,12 +212,48 @@ priv suberror InputError {
 }
 
 ///|
+/// The JSON parser can represent trees much deeper than recursive audit
+/// and UI location walks can safely traverse. Inspect all branches including
+/// unmatched subtrees, stopping at the first disallowed container.
+fn within_depth(value : Json, budget : Int32) -> Bool {
+  match value {
+    Object(obj) => {
+      if budget == 0 {
+        return false
+      }
+      for _, v in obj {
+        if !within_depth(v, budget - 1) {
+          return false
+        }
+      }
+    }
+    Array(arr) => {
+      if budget == 0 {
+        return false
+      }
+      for v in arr {
+        if !within_depth(v, budget - 1) {
+          return false
+        }
+      }
+    }
+    _ => ()
+  }
+  true
+}
+
+///|
 fn read_catalog(text : String, side : String) -> Json raise InputError {
   let value = @json.parse(text[:], reject_duplicate_keys=true) catch {
     err => raise Invalid(side, err.to_string())
   }
   match value {
-    Object(_) => value
+    Object(_) => {
+      if !within_depth(value, 256) {
+        raise Invalid(side, "JSON nesting exceeds 256 containers")
+      }
+      value
+    }
     _ => raise Invalid(side, "Expected a JSON object")
   }
 }

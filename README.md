@@ -78,7 +78,7 @@ node dist/cli.mjs examples/en.json examples/zh.fixed.json --previous examples/en
 - 前两个参数依次为当前原文和译文。`--previous` 后依次为旧原文和旧译文。四份文件无需包含完全相同的键。
 - `--json` 输出机器可读报告。`--strict` 允许 CI 在只有提醒时也拦截提交。
 - 退出码 0 表示通过，1 表示有错误或严格模式下有提醒，2 表示参数、文件或 JSON 输入异常。
-- 默认输入为 UTF-8 JSON 对象。拒绝重复键和非对象根。读取或解码失败时，JSON 报告的 file 字段标明 source、target、previousSource 或 previousTarget，不输出本机路径。建议将含原文的报告保留在项目内部。
+- 默认输入为 UTF-8 JSON 对象。拒绝重复键、非对象根和超过 256 层的输入（根对象计一层，数组和对象各计一层）。此限制适用于所有 JSON 文本入口及复核文件。传入已解析 Json 的调用方应自行保证树无环、深度合理。读取或解码失败时，JSON 报告的 file 字段标明 source、target、previousSource 或 previousTarget，不输出本机路径。建议将含原文的报告保留在项目内部。
 
 ### 使用译者确认记录
 
