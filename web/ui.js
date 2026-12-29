@@ -7,6 +7,9 @@ const roles = ['source','target','previousSource','previousTarget']
 const chunk = 80
 let docs, names, report, demo, dirty, offset = 0, filter = 0, limit = chunk
 const revisions = [0,0,0,0], positions = [null,null]
+// Keep editable text available on read failure, but invalidate its report
+// until the user explicitly accepts the previous text or supplies new input.
+const imports = Array(4).fill(null)
 
 function node(tag,cls,txt) {
   const n = document.createElement(tag)
@@ -23,11 +26,23 @@ function buttonState(button, active) {
 function refresh() {
   positions.fill(null)
   limit = chunk
-  const pending = sides.slice(0,historyBox.checked ? 4 : 2).filter((_,i)=>docs[i] === null)
   const notice = el('historyNotice')
-  notice.hidden = !pending.length
-  notice.textContent = '请导入或粘贴' + pending.join('、') + '。'
-  report = pending.length ? null : JSON.parse(
+  notice.replaceChildren()
+  const missing = []
+  for (let i=0;i<(historyBox.checked?4:2);i++) {
+    if (imports[i]==='reading') notice.append('正在读取'+sides[i]+'。')
+    else if (imports[i]==='failed') {
+      notice.append(sides[i]+'读取失败，请重新导入 UTF-8 文件或直接编辑。')
+      if (docs[i]!==null) {
+        const restore = node('button','','沿用原有的'+sides[i])
+        restore.onclick = ()=>{imports[i]=null; refresh()}
+        notice.append(restore)
+      }
+    } else if (docs[i]===null) missing.push(sides[i])
+  }
+  if (missing.length) notice.append('请导入或粘贴'+missing.join('、')+'。')
+  notice.hidden = !notice.hasChildNodes()
+  report = !notice.hidden ? null : JSON.parse(
     !historyBox.checked ? engine.check(docs[0],docs[1]) :
     records.length ? engine.review(...docs,JSON.stringify({version:1,records})) : engine.compare(...docs)
   )
@@ -136,6 +151,7 @@ function selectPage(idx) {
 function reset(mode) {
   if (dirty && !confirm('将替换当前编辑的内容，是否继续？')) return false
   resetReviews()
+  imports.fill(null)
   demo = mode !== 'blank'
   docs = demo ? samples.slice(0,4) : Array(4).fill(null)
   names = demo ? ['en.json','zh.json','en.old.json','zh.old.json'] : Array(4).fill('')
@@ -160,6 +176,7 @@ for (const [i,key] of keys.entries()) {
   field.oninput = ()=>{
     reviewEpoch++
     revisions[offset+i]++
+    imports[offset+i]=null
     dirty = true
     docs[offset+i] = field.value
     updateLines(key)
@@ -181,23 +198,36 @@ for (const [i,key] of keys.entries()) {
     if (!f) return
     e.target.value = ''
     if (demo && !reset('blank')) return
+    if (slot>=2 && !historyBox.checked) {
+      historyBox.checked = true
+      selectPage(2)
+    }
     const rev = ++revisions[slot]
+    reviewEpoch++
+    imports[slot]='reading'
+    refresh()
     try {
       const txt = new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
       if (rev === revisions[slot]) install(slot,txt,f.name)
     } catch {
-      if (rev === revisions[slot]) alert('无法读取文件，请检查 UTF-8 编码。')
+      if (rev !== revisions[slot]) return
+      imports[slot]='failed'
+      refresh()
     }
   }
 }
 
 function install(slot,text,name) {
-  if (slot>=2) historyBox.checked = true
+  if (slot>=2 && !imports[slot]) {
+    historyBox.checked = true
+    offset = 2
+  }
+  imports[slot]=null
   reviewEpoch++
   docs[slot] = text
   names[slot] = name
   dirty = true
-  selectPage(slot>=2 ? 2 : offset)
+  selectPage(offset)
   refresh()
 }
 

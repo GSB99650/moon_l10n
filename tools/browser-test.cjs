@@ -77,6 +77,38 @@ async function test() {
     await page.setInputFiles('#srcFile','examples/en.json')
     await page.waitForSelector('.issue')
     assert.equal(await issues.count(),5)
+    await page.setInputFiles('#dstFile','examples/zh.fixed.json')
+    await page.waitForFunction(()=>document.querySelector('#list').textContent.includes('检查通过'))
+    const kept=await page.inputValue('#dst')
+    const badEncoding={name:'invalid.json',mimeType:'application/json',buffer:Buffer.from([0xff])}
+    await page.setInputFiles('#dstFile',badEncoding)
+    await page.waitForFunction(()=>document.querySelector('#historyNotice').textContent.includes('UTF-8'))
+    assert.equal(await page.inputValue('#dst'),kept)
+    assert.ok(await page.isDisabled('#save'))
+    assert.ok(await page.isDisabled('#download'))
+    assert.doesNotMatch(await page.innerText('#list'),/检查通过/)
+    await page.click('#historyNotice button')
+    assert.equal(await download('#download'),readFileSync('examples/zh.fixed.json','utf8'))
+    // Delay the older read, then edit before it completes. A late result
+    // must not replace the edit or enable a report for the pending file.
+    await page.evaluate(()=>{
+      const file=document.querySelector('#dstFile')
+      window.pending=file.onchange({target:{files:[{
+        name:'slow.json',arrayBuffer:()=>new Promise(resolve=>{window.finishRead=resolve})
+      }]}})
+    })
+    assert.ok(await page.isDisabled('#save'))
+    await page.fill('#dst',kept+' ')
+    await page.evaluate(async()=>{
+      window.finishRead(new TextEncoder().encode('{}'))
+      await window.pending
+    })
+    assert.equal(await download('#download'),kept+' ')
+    await page.setInputFiles('#dstFile',badEncoding)
+    await page.waitForSelector('#historyNotice button')
+    await page.setInputFiles('#dstFile','examples/zh.json')
+    await page.waitForSelector('.issue')
+    assert.equal(await issues.count(),5)
     await page.check('#history')
     assert.ok(await page.isDisabled('#save'))
     await page.click('#older')
