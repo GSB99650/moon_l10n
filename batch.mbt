@@ -11,7 +11,8 @@ pub(all) struct BatchReport {
 ///|
 /// Compare multiple already parsed targets with one source.
 pub fn audit_many(src : Json, targets : Array[Json]) -> BatchReport {
-  let reports = targets.map(fn(t) { audit(src, t) })
+  let plan = catalog(src)
+  let reports = targets.map(fn(t) { plan.audit(t) })
   summarize(reports)
 }
 
@@ -31,14 +32,14 @@ fn summarize(reports : Array[Report]) -> BatchReport {
 /// never mistake partial results for a successful release check.
 pub fn check_many_json(src : String, targets : Array[String]) -> String {
   try {
-    let base = read_catalog(src, "source")
+    let base = catalog(read_catalog(src, "source"))
     if targets.is_empty() {
       raise Invalid("targets", "Expected at least one target")
     }
     let reports = []
     for i, text in targets {
       let target = read_catalog(text, "target[\{i}]")
-      reports.push(audit(base, target))
+      reports.push(base.audit(target))
     }
     @json.to_json(summarize(reports)).stringify()
   } catch {

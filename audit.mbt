@@ -17,6 +17,9 @@ pub(all) struct Report {
 
 ///|
 fn child(path : String, key : String) -> String {
+  if !key.contains_char('~') && !key.contains_char('/') {
+    return path + "/" + key
+  }
   path + "/" + key.replace_all(old="~", new="~0").replace_all(old="/", new="~1")
 }
 
@@ -65,6 +68,7 @@ fn walk(
   prev_dst : Json?,
   path : String,
   out : Array[Finding],
+  cache : Catalog?,
 ) -> Unit {
   if kind(src) != kind(dst) {
     out.push({ code: "type", path, expected: kind(src), actual: kind(dst), })
@@ -72,8 +76,11 @@ fn walk(
   }
   match (src, dst) {
     (Object(a), Object(b)) => {
-      let keys = a.keys().to_array()
-      keys.sort()
+      let keys = match cache {
+        Some(c) => c.keys.get_or_init(path, fn() { sorted_keys(a) })
+        None => sorted_keys(a)
+      }
+      let mut matched = 0
       for k in keys {
         let p = child(path, k)
         match b.get(k) {
@@ -84,28 +91,48 @@ fn walk(
               expected: kind(a[k]),
               actual: "",
             })
-          Some(v) =>
-            walk(a[k], v, field_at(prev_src, k), field_at(prev_dst, k), p, out)
+          Some(v) => {
+            matched += 1
+            walk(
+              a[k],
+              v,
+              field_at(prev_src, k),
+              field_at(prev_dst, k),
+              p,
+              out,
+              cache,
+            )
+          }
         }
       }
-      let extra = b.keys().to_array()
+      // Sorting is only needed for keys unique to the target.
+      if matched == b.length() {
+        return
+      }
+      let extra = b.keys().filter(fn(k) { !a.contains(k) }).to_array()
       extra.sort()
       for k in extra {
-        if !a.contains(k) {
-          out.push({
-            code: "extra",
-            path: child(path, k),
-            expected: "",
-            actual: kind(b[k]),
-          })
-        }
+        out.push({
+          code: "extra",
+          path: child(path, k),
+          expected: "",
+          actual: kind(b[k]),
+        })
       }
     }
     (Array(a), Array(b)) => {
       for i, v in a {
         let p = child(path, i.to_string())
         if i < b.length() {
-          walk(v, b[i], index_at(prev_src, i), index_at(prev_dst, i), p, out)
+          walk(
+            v,
+            b[i],
+            index_at(prev_src, i),
+            index_at(prev_dst, i),
+            p,
+            out,
+            cache,
+          )
         } else {
           out.push({ code: "missing", path: p, expected: kind(v), actual: "", })
         }
@@ -124,7 +151,10 @@ fn walk(
         out.push({ code: "empty", path, expected: a, actual: b, })
         return
       }
-      let left = tokens(a)
+      let left = match cache {
+        Some(c) => c.params.get_or_init(a, fn() { tokens(a) })
+        None => tokens(a)
+      }
       let right = tokens(b)
       if left != right {
         out.push({
@@ -149,10 +179,20 @@ fn walk(
 /// Compare parsed catalogs. A warning is either an extra key or a possible
 /// stale translation. Other findings are errors.
 pub fn audit(src : Json, dst : Json, previous? : (Json, Json)) -> Report {
+  compare(src, dst, previous, None)
+}
+
+///|
+fn compare(
+  src : Json,
+  dst : Json,
+  previous : (Json, Json)?,
+  cache : Catalog?,
+) -> Report {
   let issues = []
   match previous {
-    Some((a, b)) => walk(src, dst, Some(a), Some(b), "", issues)
-    None => walk(src, dst, None, None, "", issues)
+    Some((a, b)) => walk(src, dst, Some(a), Some(b), "", issues, cache)
+    None => walk(src, dst, None, None, "", issues, cache)
   }
   let mut warnings = 0
   for item in issues {

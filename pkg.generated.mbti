@@ -16,6 +16,8 @@ pub fn check_many_json(String, Array[String]) -> String
 
 pub fn compare_json(String, String, String, String) -> String
 
+pub fn prepare(@json.Json) -> Catalog
+
 pub fn tokens(String) -> Array[String]
 
 // Errors
@@ -27,6 +29,9 @@ pub(all) struct BatchReport {
   warnings : Int32
   reports : Array[Report]
 }
+
+type Catalog
+pub fn Catalog::audit(Self, @json.Json, previous? : (@json.Json, @json.Json)) -> Report
 
 #derive(Eq, @json.ToJson)
 pub(all) struct Finding {
