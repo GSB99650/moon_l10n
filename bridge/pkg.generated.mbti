@@ -8,7 +8,11 @@ pub fn check_many_json(String, FixedArray[String]) -> String
 
 pub fn compare_json(String, String, String, String) -> String
 
+pub fn repair_placeholder(String, String) -> String
+
 pub fn review_json(String, String, String, String, String) -> String
+
+pub fn suggest_number(String, String, String, String) -> String
 
 // Errors
 

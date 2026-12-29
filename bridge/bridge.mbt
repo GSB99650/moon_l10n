@@ -32,3 +32,21 @@ pub fn review_json(
 ) -> String {
   @l10n.review_json(src, dst, prev_src, prev_dst, records)
 }
+
+///|
+/// Both proposals are nonempty by construction, so empty means "no edit".
+#export_name("repair_placeholder")
+pub fn repair_placeholder(src : String, dst : String) -> String {
+  @l10n.repair_placeholder(src, dst).unwrap_or("")
+}
+
+///|
+#export_name("suggest_number")
+pub fn suggest_number(
+  src : String,
+  dst : String,
+  old : String,
+  prior : String,
+) -> String {
+  @l10n.suggest_number(src, dst, previous=(old, prior)).unwrap_or("")
+}

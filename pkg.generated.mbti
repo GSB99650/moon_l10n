@@ -18,9 +18,13 @@ pub fn compare_json(String, String, String, String) -> String
 
 pub fn prepare(@json.Json) -> Catalog
 
+pub fn repair_placeholder(String, String) -> String?
+
 pub fn review(@json.Json, @json.Json, previous~ : (@json.Json, @json.Json), records~ : Array[Decision]) -> ReviewReport raise ReviewError
 
 pub fn review_json(String, String, String, String, String) -> String
+
+pub fn suggest_number(String, String, previous~ : (String, String)) -> String?
 
 pub fn tokens(String) -> Array[String]
 
