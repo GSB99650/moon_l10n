@@ -80,3 +80,9 @@ test "reviews cannot cover missing dynamic precision" {
     previous=({ "x": "Price" }, { "x": "单价" }),
   )
 }
+
+///|
+test "multiple-digit parameter references are exact, even with a truncated tail" {
+  assert_true(@moon_l10n.tokens("%12$*10$.*11$f %lld %ll").length() == 2)
+  verify({ "x": "%12$s" }, { "x": "%2$s" }, ["placeholder:/x"], 1)
+}

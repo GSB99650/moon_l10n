@@ -18,7 +18,19 @@ try {
   const utf=join(tmp,'目录 文件.json'), invalid=join(tmp,'invalid.json')
   writeFileSync(utf,'\uFEFF{"🌙/~":["{姓名}","价格 %.2f"]}')
   writeFileSync(invalid,Buffer.from([0x7b,0xff,0x7d]))
+  function file(name,text) {
+    const path=join(tmp,name+'.json')
+    writeFileSync(path,text)
+    return path
+  }
+  const nested=n=>'{"x":'+'['.repeat(n-1)+'0'+']'.repeat(n-1)+'}'
+  const deep=file('over',nested(1501)), boundary=file('limit',nested(256))
+  const duplicate=file('dup','{"a":0,"\\u0061":1}')
+  const price=file('price','{"cost":"%3$*1$.*2$f","list":["%*.*f %lld","%@"]}')
+  const changed=file('changed','{"cost":"%3$*2$.*1$f","list":["%f %d","名称"]}')
   const cases=[
+    [0,boundary,boundary], [2,deep,deep], [2,'--batch',en,zh,deep],
+    [2,...rev,'--reviews',deep], [2,en,duplicate], [1,price,changed], [0,price,price],
     [0,en,ja], [1,en,zh], [1,en,zh,...prev], [0,en,'examples/zh.fixed.json',...prev,'--strict'],
     [0,'--batch',en,'examples/zh.fixed.json',ja], [1,'--batch',en,zh,ja],
     [1,...rev,'--strict'], [0,...rev], [0,...rev,'--reviews','examples/review/decisions.json','--strict'],

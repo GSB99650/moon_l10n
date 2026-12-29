@@ -214,3 +214,37 @@ test "invalid historical data is attributed to its file" {
   let s = @moon_l10n.review_json("{}", "{}", "{}", "[]", "{}")
   assert_true(s.contains("previousTarget"))
 }
+
+///|
+test "text reviews round-trip a non-ASCII reason through the schema" {
+  let record = @json.to_json(decision()).stringify()
+  let records = "{\"version\":1,\"records\":[" + record + "]}"
+  let target = "{\"key\":\"登录\"}"
+  let r = @moon_l10n.review_json(
+    "{\"key\":\"Sign in\"}", target, "{\"key\":\"Log in\"}", target, records,
+  )
+  assert_true(
+    r.contains("\"applied\":[" + record + "]") && r.contains("\"warnings\":0"),
+  )
+}
+
+///|
+test "five fields with invalid types cannot suppress a warning" {
+  let text = "{\"version\":1,\"records\":[{\"path\":\"/key\",\"before\":\"A\",\"after\":\"B\",\"translation\":\"译文\",\"reason\":false}]}"
+  let r = @moon_l10n.review_json("{}", "{}", "{}", "{}", text)
+  assert_true(
+    r.contains("reviews") && r.contains("records[0]") && !r.contains("issues"),
+  )
+}
+
+///|
+test "a typed validation failure reaches the JSON caller" {
+  let record = @json.to_json(decision(reason=" ")).stringify()
+  let text = "{\"version\":1,\"records\":[" + record + "]}"
+  let r = @moon_l10n.review_json("{}", "{}", "{}", "{}", text)
+  assert_true(
+    r.contains("reviews") &&
+    r.contains("missing review reason") &&
+    !r.contains("issues"),
+  )
+}
