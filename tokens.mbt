@@ -22,47 +22,15 @@ pub fn tokens(text : String) -> Array[String] {
         i += 2
         continue
       }
-      let mut j = i + 1
-      while j < n && chars[j].is_ascii_digit() {
-        j += 1
-      }
-      let numbered = j > i + 1 &&
-        chars[i + 1] != '0' &&
-        j < n &&
-        chars[j] == '$'
-      if numbered {
-        j += 1
-      } else {
-        j = i + 1
-      }
-      // Keep literal width and precision in the token. A format change
-      // can silently round prices or remove leading zeroes from IDs.
-      while j < n && "-+0#".contains_char(chars[j]) {
-        j += 1
-      }
-      while j < n && chars[j].is_ascii_digit() {
-        j += 1
-      }
-      if j < n && chars[j] == '.' {
-        j += 1
-        let digits = j
-        while j < n && chars[j].is_ascii_digit() {
-          j += 1
-        }
-        if digits == j {
-          i += 1
-          continue
-        }
-      }
-      if j < n && "sdfiu".contains_char(chars[j]) {
-        let spec = String::from_array(chars[i:j + 1])
-        if numbered {
+      if printf_at(chars, i) is Some((end, consumed)) {
+        let spec = String::from_array(chars[i:end])
+        if consumed == 0 {
           result.push(spec)
         } else {
-          slot += 1
+          slot += consumed
           result.push("#\{slot}:\{spec}")
         }
-        i = j + 1
+        i = end
         continue
       }
     }
