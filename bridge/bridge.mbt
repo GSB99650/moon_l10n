@@ -50,3 +50,14 @@ pub fn suggest_number(
 ) -> String {
   @l10n.suggest_number(src, dst, previous=(old, prior)).unwrap_or("")
 }
+
+///|
+#export_name("reusable_translation")
+pub fn reusable_translation(
+  src : String,
+  candidates : FixedArray[String],
+) -> String {
+  @l10n.reusable_translation(src, Array::from_fixed_array(candidates)).unwrap_or(
+    "",
+  )
+}
