@@ -150,3 +150,67 @@ dialog .group{justify-content:flex-end;margin-top:18px}
 .paint .hint{background:#fff2d4;color:#8b5004}
 @media(max-width:730px){.paint{left:30px;padding-left:8px}}
 @media(forced-colors:active),print{.paint{display:none}.editor textarea.painted{color:CanvasText}}
+
+/* Translator workspace */
+.workbar,.switchView,.entryActions{display:flex;align-items:center;gap:6px}
+.workbar{margin-top:18px;justify-content:space-between;flex-wrap:wrap}
+.switchView{border-radius:9px;padding:3px;background:#e1eaf0}
+.switchView button{background:transparent;border:none;padding:6px 16px}
+.switchView .active{background:white;color:var(--green);box-shadow:0 1px 4px #1124351c}
+.progress button,.progress label,#redoRepair,.editEntry{font-size:12px;padding:5px 9px}
+.progress button{background:transparent}
+.progress label{cursor:pointer}
+#workStatus{margin-top:8px;color:var(--green)}
+#entryDialog{max-width:min(560px,95vw)}
+#entryDialog dl{grid-template-columns:1fr;padding:14px;gap:4px}
+#entryText{height:106px;font-size:16px}
+#entryInput{display:block;margin-top:15px}
+#entryNote,#entryPath{overflow-wrap:anywhere;white-space:pre-wrap}
+#entryError{color:#a52b33}
+#entrySave.danger{background:#ae333a;border-color:#ae333a}
+.translation{display:grid;grid-template-columns:minmax(140px,1fr) 1.3fr 1.3fr 132px;gap:6px 18px;align-items:center;padding:15px 19px;border-top:1px solid #e1e9ef;overflow-wrap:anywhere}
+.translation:hover{background:#f8fbfd}
+#columns{color:var(--muted);font-size:13px;background:#f8fafc;padding:9px 19px}
+.entryKey{display:grid;justify-items:start;gap:4px}
+.entryKey code{white-space:pre-wrap;font:600 13px var(--mono);overflow-wrap:anywhere;max-width:100%}
+.entryKey .tag{padding:2px 7px}
+.entryValue,.entryHint{white-space:pre-wrap;overflow-wrap:anywhere}
+.entryValue{max-height:140px;overflow:auto;font-size:15px}
+.entryHint{grid-column:2/4;font-size:12px;color:#80511e}
+.entryActions{justify-content:flex-end}
+.entryActions .openReview{margin:0}
+#columns span:last-child{text-align:right}
+.faint{color:#91652f}
+.tag.pass{background:#e4f7ef;color:#11644d}
+.reviewRow>.editEntry{margin-right:12px;flex:none}
+.reviewRow>.openReview{margin-left:-5px}
+.notice{flex-wrap:wrap;overflow-wrap:anywhere}
+.name:empty{display:none}
+nav{margin-top:12px}
+@media(max-width:730px){
+ .switchView button{padding:5px 8px;font-size:12px}
+ .progress{gap:0}.progress button,.progress label{padding:5px 6px}
+ .reviewRow{display:flex;flex-wrap:wrap}
+ .reviewRow .issue{flex-basis:100%;grid-template-columns:88px 1fr}
+ .reviewRow>.editEntry{margin:0 12px 10px auto}
+ .reviewRow>.openReview{margin-bottom:10px}
+ .translation{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:13px}
+ .entryKey{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+ .entryValue:before{content:'原文　';color:var(--muted);font-size:12px}
+ .entryValue+.entryValue:before{content:'译文　'}
+ .entryActions{order:1}
+ #columns{display:none}
+ #reportTools{flex-wrap:wrap}
+}
+
+#scope{padding:8px 18px;background:#fff6df;color:#815114}
+.panel.dropping{outline:3px solid #0b9581;outline-offset:-3px}
+.switchView button.active{color:var(--green);background:white}
+#entryDialog textarea{white-space:pre-wrap;overflow-wrap:anywhere}
+.progress label:focus-within{outline-offset:0}
+@media(max-width:730px){#reportTools .searchbox{min-width:140px}}
+
+#reuse{border:1px solid #b6e4da;border-radius:8px;padding:10px;margin-top:12px;background:#f2fbf8;overflow-wrap:anywhere}
+#reuse small{color:var(--green)}
+#reuseValue{white-space:pre-wrap;flex:1;min-width:0;max-height:16vh;overflow:auto}
+#useTranslation{padding:5px 9px;font-size:12px}

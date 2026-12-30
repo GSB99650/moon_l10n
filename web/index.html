@@ -12,21 +12,26 @@
 <div class="group presets"><button id="broken">问题示例</button><button id="fixed">修复示例</button><button id="reviewDemo">复核示例</button></div>
 <small><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3 4 6v6q1 6 8 9 7-3 8-9V6Z M8.5 12l2.4 2.3 4.8-5"/></svg> 本地运行 · 数据不上传</small></div></header>
 <main>
-<div class="row hero"><div><h1>多语言资源检查</h1><p>对照两版 JSON，定位翻译问题，预览并修复译文。</p></div>
+<div class="row hero"><div><h1>多语言资源检查</h1><p>将 JSON 文件分别拖入原文和译文区，或切换到译文清单直接修改。</p></div>
 <div class="group actions">
-<button id="blank"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> 新建检查</button>
+<button id="blank"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> 检查我的文件</button>
 <button id="save"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h4"/></svg> 导出报告</button>
 <button id="download"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> 下载当前译文</button>
 <button id="repair" class="primary"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M4 21l-2-2L14 7l3 3L5 22zM11 10l3 3M6 2v6M3 5h6M20 2v4M18 4h4M19 14v6M16 17h6"/></svg> 自动修复</button>
 </div></div>
-<div class="notice"><span role="status" id="repairNotice"></span><button id="undoRepair" hidden><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M8 5l-5 5 5 5M3 10h11a6 6 0 0 1 0 12"/></svg> 撤销修改</button></div>
+<div class="workbar"><div class="switchView">
+<button id="jsonMode">JSON 编辑</button><button id="tableMode">译文清单</button></div>
+<div class="group progress"><button id="saveWork">保存进度</button><label class="load">继续上次工作<input id="openWork" type="file" accept=".json"></label></div></div>
+<p id="workStatus" hidden role="status"></p>
+<div class="notice"><span role="status" id="repairNotice"></span><button id="undoRepair" hidden><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M8 5l-5 5 5 5M3 10h11a6 6 0 0 1 0 12"/></svg> 撤销修改</button><button hidden id="redoRepair">重做</button></div>
 <nav><div class="group"><button class="active" id="current">当前版本</button><button id="older">上一版本</button></div><div class="group"><span id="mode"></span><label class="switch"><input id="history" type="checkbox" checked>对照上一版本</label></div></nav>
 <p id="historyNotice" role="status" hidden style="margin:0 0 12px;color:#8d5504"></p>
-<div class="grid">
+<div class="grid" id="editors">
 <section class="panel"><div class="head row"><div class="group"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M9 3H7Q5 3 5 6V9Q5 12 2 12Q5 12 5 15V18Q5 21 7 21H9M15 3H17Q19 3 19 6V9Q19 12 22 12Q19 12 19 15V18Q19 21 17 21H15"/></svg><b>原文</b><span class="name" id="srcName"></span></div><label class="load"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg> 导入 JSON<input type="file" accept=".json" id="srcFile"></label></div><div class="editor"><pre aria-hidden="true" id="srcLines"></pre><textarea id="src" aria-label="原文 JSON" spellcheck="false" placeholder="粘贴原文 JSON 或导入本地文件"></textarea></div></section>
 <section class="panel"><div class="head row"><div class="group"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h12M9 2v3M12 5Q11 13 3 16M5 8q2 5 7 7M12 21l5-12 5 12M14 17h6"/></svg><b>译文</b><span class="name" id="dstName"></span></div><label class="load"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg> 导入 JSON<input type="file" accept=".json" id="dstFile"></label></div><div class="editor"><pre aria-hidden="true" id="dstLines"></pre><textarea id="dst" aria-label="译文 JSON" spellcheck="false" placeholder="粘贴译文 JSON 或导入本地文件"></textarea></div></section>
 </div>
-<section class="panel" id="report"><div class="row"><div class="heading"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg><h2 id="summary" aria-live="polite">检查结果</h2></div><div class="group" id="reportTools"><label class="searchbox"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input type="search" id="search" aria-label="搜索字段路径" placeholder="搜索字段路径"></label><div class="group" id="filters"><button class="active">全部</button><button>错误</button><button>提醒</button></div></div></div>
+<section class="panel" id="report"><div class="row"><div class="heading"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/></svg><h2 id="summary" aria-live="polite">检查结果</h2></div><div class="group" id="reportTools"><label class="searchbox"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input type="search" id="search" aria-label="搜索原文、译文或路径" placeholder="搜索原文、译文或路径"></label><div class="group" id="filters"><button class="active">全部</button><button>错误</button><button>提醒</button></div></div></div>
+<p id="scope" role="status" hidden></p>
 <div id="reviewBar" hidden>
   <div class="row"><strong id="reviewCounts"></strong><div class="group">
     <label class="load">导入复核记录<input id="importReviews" type="file" accept=".json"></label>
@@ -35,6 +40,7 @@
   <div id="reviewMessage" role="alert"></div>
   <details id="decisions"><summary>查看或撤销复核记录</summary><div id="decisionList"></div></details>
 </div>
+<div class="translation" id="columns" hidden><span>字段与状态</span><span id="leftHeading">原文</span><span id="rightHeading">当前译文</span><span>操作</span></div>
 <div id="list"></div><button hidden id="more"></button></section>
 <footer><span>路径按 JSON Pointer 表示，数组下标从 0 开始。提醒项需人工复核。</span><span class="version">Built with MoonBit</span></footer>
 </main>
@@ -54,8 +60,17 @@
   <p id="repairInfo"></p>
   <div id="repairList"></div>
   <p id="repairError" role="alert"></p>
-  <p>仅更新当前译文，可撤销上一次修改。原文件不会被覆盖。</p>
+  <p>仅更新当前译文，可撤销修改。原文件不会被覆盖。</p>
   <div class="group"><button id="cancelRepair">取消</button><button id="applyRepair" class="primary">应用修改</button></div>
+</dialog>
+<dialog id="entryDialog" aria-labelledby="entryTitle">
+<h2 id="entryTitle"></h2><code id="entryPath"></code>
+<dl><dt id="entryLabel"></dt><dd id="entrySource"></dd></dl>
+<p id="entryNote"></p>
+<div id="reuse" hidden><small id="reusePath"></small><div class="row"><span id="reuseValue"></span><button id="useTranslation">填入译文</button></div></div>
+<label id="entryInput"><b>当前译文</b><textarea id="entryText" spellcheck="false" placeholder="直接输入译文，无需添加引号"></textarea></label>
+<p id="entryError" role="alert"></p>
+<div class="group"><button id="entryCancel">取消</button><button id="entrySave" class="primary">保存译文</button><button id="entryNext">保存并处理下一项</button></div>
 </dialog>
 <script type="module">
 /*APP*/

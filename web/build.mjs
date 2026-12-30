@@ -8,14 +8,16 @@ for(const field of map[1].split(',')){
   const [id,alias=id]=field.trim().split(/\s+as\s+/)
   names[alias]=id
 }
-if(!names.check_json || !names.compare_json || !names.review_json || !names.repair_placeholder || !names.suggest_number) throw Error('Missing JS bridge functions')
+if(!names.check_json || !names.compare_json || !names.review_json || !names.repair_placeholder || !names.suggest_number || !names.reusable_translation) throw Error('Missing JS bridge functions')
 const data=['en','zh','en.old','zh.old','zh.fixed','review/en','review/zh','review/en.old'].map(n=>read('examples/'+n+'.json').trim())
 const body = [
   bridge,
-  'const engine = {check:'+names.check_json+',compare:'+names.compare_json+',review:'+names.review_json+',repair:'+names.repair_placeholder+',number:'+names.suggest_number+'};',
+  'const engine = {check:'+names.check_json+',compare:'+names.compare_json+',review:'+names.review_json+',repair:'+names.repair_placeholder+',number:'+names.suggest_number+',reuse:'+names.reusable_translation+'};',
   'const samples = '+JSON.stringify(data)+';',
   read('web/locations.js'),
   read('web/reviews.js'),
+  read('web/translate.js'),
+  read('web/workspace.js'),
   read('web/repairs.js'),
   read('web/ui.js')
 ].join('\n').replace(/<\/script/gi,'<\\/script')

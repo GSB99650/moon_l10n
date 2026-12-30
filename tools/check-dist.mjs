@@ -4,11 +4,13 @@ import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {dirname,resolve} from 'node:path'
 import {spawnSync} from 'node:child_process'
 
-import {repair_placeholder,suggest_number} from '../dist/bridge.mjs'
+import {repair_placeholder,suggest_number,reusable_translation} from '../dist/bridge.mjs'
 assert.equal(repair_placeholder('{count} items','共 {total} 件'),'共 {count} 件')
 assert.equal(repair_placeholder('{x} {y}','{z}'),'')
 assert.equal(suggest_number('Free for 30 days','试用 7 天','Free for 7 days','试用 7 天'),'试用 30 天')
 assert.equal(suggest_number('30 months','7 天','7 days','7 天'),'')
+assert.equal(reusable_translation('Save',['保存','保存']),'保存')
+assert.equal(reusable_translation('Save',['保存','存档']),'')
 const read=path=>readFileSync(path,'utf8')
 const {version}=JSON.parse(read('package.json'))
 assert.match(version,/^\d+\.\d+\.\d+$/)

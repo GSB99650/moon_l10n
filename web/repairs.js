@@ -1,20 +1,31 @@
 // Only plan edits when requested. Ranges refer to the raw input (including
 // CRLF), not textarea offsets. Never round-trip the entire JSON document.
-let lastRepair = null
+const undoSteps=[], redoSteps=[]
 function clearRepair() {
-  lastRepair = null
-  el('repairNotice').textContent = ''
-  el('undoRepair').hidden = true
+  undoSteps.length=redoSteps.length=0
+  el('repairNotice').textContent=''
+  el('undoRepair').hidden=el('redoRepair').hidden=true
+}
+function commitTranslation(next,title) {
+  undoSteps.push(docs[1])
+  redoSteps.length=0
+  // Keep at most 20 previous versions, bounded for large catalogs.
+  let used=0
+  for (let i=undoSteps.length-1;i>=0;i--) {
+    used+=undoSteps[i].length
+    if (undoSteps.length-i>20 || (used>4000000 && i<undoSteps.length-1)) {
+      undoSteps.splice(0,i+1)
+      break
+    }
+  }
+  setTranslation(next,title)
 }
 function repairPlan(issues) {
-  const source = indexValues(docs[0]), target = indexValues(docs[1])
   const edits = []
   for (const issue of issues) {
     const {path,code} = issue
     if (code!=='placeholder' && code!=='stale') continue
-    const [start,end] = target.get(path)
-    const before = JSON.parse(docs[1].slice(start,end))
-    const src = JSON.parse(docs[0].slice(...source.get(path)))
+    const {range:[start,end],target:before,source:src}=issue
     // A stale finding already guarantees both translations are identical.
     const after = code==='placeholder' ? engine.repair(src,before)
       : engine.number(src,before,issue.actual,before)
@@ -22,26 +33,29 @@ function repairPlan(issues) {
   }
   return edits.sort((a,b)=>a.start-b.start)
 }
-function setTranslation(text) {
+function setTranslation(text,title) {
+  modified.add(1)
   docs[1]=text
   dirty=true
   revisions[1]++
   reviewEpoch++
-  filter=0
-  el('search').value=''
   selectPage(0)
   refresh()
+  el('undoRepair').hidden=!undoSteps.length
+  el('redoRepair').hidden=!redoSteps.length
+  el('repairNotice').textContent=title+'。请下载译文或保存进度。'
 }
 function previewRepairs() {
   if (!report || report.error) return
   const snapshot=report, original=docs[1], epoch=reviewEpoch
-  const edits=repairPlan(report.issues)
+  const edits=repairPlan(visibleRows)
+  const scope=filter || el('search').value.trim()?'当前筛选范围':'全部字段'
   const box=el('repairList'), apply=el('applyRepair'), dialog=el('repairDialog')
   box.replaceChildren()
   el('repairError').textContent=''
   el('repairInfo').textContent=edits.length
-    ? '检查全部字段，共 '+edits.length+' 项建议。数字变化请核对含义和单位后再勾选。'
-    : '没有可自动修改的内容。缺失字段、空译文、类型错误和复杂参数需要手动处理。'
+    ? scope+'，共 '+edits.length+' 项建议。数字变化请核对含义和单位后再勾选。'
+    : scope+'没有可自动修改的内容。可在译文清单中逐条编辑或补译。'
   const checked=()=>edits.filter(e=>e.check.checked)
   function update() {
     const count=checked().length
@@ -86,10 +100,7 @@ function previewRepairs() {
       return
     }
     dialog.close()
-    setTranslation(next)
-    lastRepair={original,next}
-    el('repairNotice').textContent='已修改 '+chosen.length+' 项，剩余 '+report.errors+' 个错误、'+report.warnings+' 个提醒。'
-    el('undoRepair').hidden=false
+    commitTranslation(next,'已修改 '+chosen.length+' 项')
   }
   dialog.showModal()
   box.scrollTop=0
@@ -97,10 +108,11 @@ function previewRepairs() {
 function bindRepairs() {
   el('repair').onclick=previewRepairs
   el('cancelRepair').onclick=()=>el('repairDialog').close()
-  el('undoRepair').onclick=()=>{
-    if (!lastRepair || docs[1]!==lastRepair.next || imports[1]) return
-    setTranslation(lastRepair.original)
-    clearRepair()
-    el('repairNotice').textContent='已撤销上次修改。'
+  function transfer(from,to,message) {
+    if (!from.length || imports.some(Boolean)) return
+    to.push(docs[1])
+    setTranslation(from.pop(),message)
   }
+  el('undoRepair').onclick=()=>transfer(undoSteps,redoSteps,'已撤销')
+  el('redoRepair').onclick=()=>transfer(redoSteps,undoSteps,'已重做')
 }

@@ -10,6 +10,7 @@ const revisions = [0,0,0,0], positions = [null,null]
 // Keep editable text available on read failure, but invalidate its report
 // until the user explicitly accepts the previous text or supplies new input.
 const imports = Array(4).fill(null)
+const modified = new Set()
 
 function node(tag,cls,txt) {
   const n = document.createElement(tag)
@@ -25,6 +26,7 @@ function buttonState(button, active) {
 
 function refresh() {
   positions.fill(null)
+  catalogView=null
   limit = chunk
   const notice = el('historyNotice')
   notice.replaceChildren()
@@ -65,58 +67,70 @@ function render() {
   list.replaceChildren()
   const r = report
   const blocked = !r || !!r.error
+  const table=inTable && !blocked && !offset
+  el('tableMode').disabled=blocked
+  buttonState(el('tableMode'),table)
+  buttonState(el('jsonMode'),!table)
+  el('editors').hidden=table
+  el('columns').hidden=!table
+  el('leftHeading').textContent='原文'+(names[0]?' · '+names[0]:'')
+  el('rightHeading').textContent='当前译文'+(names[1]?' · '+names[1]:'')
+  el('saveWork').disabled=imports.some(Boolean) || !docs.some(t=>t!==null)
+  visibleRows=[]
   renderReviews(r)
   el('repair').disabled = blocked || !r.issues.length
-  el('undoRepair').disabled = !!imports[1]
+  el('undoRepair').disabled = el('redoRepair').disabled = imports.some(Boolean)
   el('save').disabled = blocked
   el('download').disabled = blocked
   el('reportTools').hidden = blocked
   el('more').hidden = true
   if (blocked) {
+    el('scope').hidden=true
     el('summary').textContent = r ? '无法检查' : '等待输入'
     if (r) list.append(node('div','state fail',sides[roles.indexOf(r.file)]+'格式错误 · '+r.error))
     return
   }
-  el('summary').textContent = '检查结果'
-  filters.forEach((b,i)=>{
-    buttonState(b,filter===i)
-    b.textContent = ['全部','错误','提醒'][i]+'  '+[r.issues.length,r.errors,r.warnings][i]
+  el('summary').textContent = table?'译文清单':'检查结果'
+  const query=el('search').value.trim().toLowerCase()
+  const {rows,issues}=catalogRows()
+  const candidates=table?rows:issues
+  visibleRows=candidates.filter(entry=>matchesRow(entry,query))
+  filters.forEach((btn,i)=>{
+    buttonState(btn,filter===i)
+    btn.textContent=['全部','错误','提醒'][i]+'  '+[candidates.length,r.errors,r.warnings][i]
   })
-  const query = el('search').value.trim().toLowerCase()
-  let matches = 0
-  for (const item of r.issues) {
-    const warning = ['extra','stale'].includes(item.code)
-    if (filter && filter !== (warning?2:1)) continue
-    if (query && !item.path.toLowerCase().includes(query)) continue
-    if (++matches > limit) continue
-    const [label,desc] = describe(item)
-    const row = node('button','issue','')
-    row.title = item.code === 'missing' ? '定位到当前原文' : '定位到当前译文'
+  el('repair').disabled=!visibleRows.some(item=>item.code!=='ok')
+  const matches=visibleRows.length
+  el('scope').hidden=!query && !filter
+  el('scope').textContent='当前筛选 '+matches+' 项，自动修复仅处理匹配项。下载译文和报告仍包含全文件。'
+  for (const item of visibleRows.slice(0,limit)) {
+    if (table) {list.append(drawTranslation(item));continue}
+    const warning=['extra','stale'].includes(item.code)
+    const [label,desc]=describe(item)
+    const row=node('button','issue','')
+    row.title=item.code==='missing'?'定位到当前原文':'定位到当前译文'
     row.append(node('span','tag'+(warning?' warning':''),label),node('code','',item.path),
       node('span','detail',desc),node('span','locate','定位 ↗'))
-    row.onclick = ()=>locate(item)
-    if (item.code === 'stale') {
-      const group = node('div','reviewRow','')
-      const review = node('button','openReview','复核')
-      review.setAttribute('aria-label','复核 '+item.path)
-      review.onclick = ()=>beginReview(item)
-      group.append(row,review)
-      list.append(group)
-    } else list.append(row)
+    row.onclick=()=>locate(item)
+    const group=node('div','reviewRow','')
+    group.append(row)
+    if (item.editable) group.append(rowAction(item))
+    if (item.code==='stale') group.append(reviewButton(item))
+    list.append(group)
   }
   if (matches > limit) {
     el('more').hidden = false
     el('more').textContent = '再显示 '+Math.min(chunk,matches-limit)+' 项（共 '+matches+' 项）'
   }
   if (!matches) {
-    const msg = !r.issues.length ? (r.applied?.length ? '✓ 检查通过，没有待处理的问题。' : '✓ 检查通过，未发现规则范围内的问题。')
-      : query ? '当前筛选中没有匹配的路径。' : '本分类下没有问题。'
+    const msg = table && !rows.length ? '没有可显示的文本字段。' : !table && !r.issues.length ? (r.applied?.length ? '✓ 检查通过，没有待处理的问题。' : '✓ 检查通过，未发现规则范围内的问题。')
+      : query ? '当前筛选中没有匹配的文案或路径。' : '本分类下没有问题。'
     list.append(node('div','state',msg))
   }
 }
 
 function locate(item) {
-  if (offset) {selectPage(0);paintEditors()}
+  if (offset) {inTable=false;selectPage(0);paintEditors();render()}
   const idx = item.code === 'missing' ? 0 : 1
   const field = el(keys[idx])
   positions[idx] ??= indexValues(field.value)
@@ -138,7 +152,7 @@ function paintEditors() {
     const text=field.value
     field.classList.remove('painted')
     layer.replaceChildren()
-    if (!report || report.error || !text || text.length>160000) continue
+    if (!report || report.error || (inTable && !offset) || !text || text.length>160000) continue
     const marked=new Map()
     if (!offset) {
       for (const issue of report.issues) {
@@ -201,6 +215,9 @@ function selectPage(idx) {
 
 function reset(mode) {
   if (dirty && !confirm('将替换当前编辑的内容，是否继续？')) return false
+  inTable=false
+  el('workStatus').hidden=true
+  modified.clear()
   resetReviews()
   clearRepair()
   imports.fill(null)
@@ -234,6 +251,7 @@ for (const [i,key] of keys.entries()) {
   field.oninput = ()=>{
     reviewEpoch++
     clearRepair()
+    modified.add(offset+i)
     revisions[offset+i]++
     imports[offset+i]=null
     dirty = true
@@ -252,11 +270,30 @@ for (const [i,key] of keys.entries()) {
     if (!reset('blank')) return
     install(slot,text,'粘贴内容')
   }
-  el(key+'File').onchange = async e=>{
-    const f = e.target.files[0], slot = offset+i
-    if (!f) return
-    e.target.value = ''
+  const input=el(key+'File')
+  const panel=field.closest('section')
+  panel.ondragover=e=>{
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    panel.classList.add('dropping')
+  }
+  panel.ondragleave=()=>panel.classList.remove('dropping')
+  panel.ondrop=e=>{
+    panel.classList.remove('dropping')
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    if (e.dataTransfer.files.length!==1) {alert('每次请拖入一份 JSON 文件。');return}
+    loadFile(e.dataTransfer.files[0])
+  }
+  input.onchange=e=>{
+    const f=e.target.files[0]
+    e.target.value=''
+    if (f) return loadFile(f)
+  }
+  async function loadFile(f) {
+    const slot = offset+i
     if (demo && !reset('blank')) return
+    if (modified.has(slot) && !confirm('导入将替换已修改的'+sides[slot]+'，是否继续？')) return
     if (slot>=2 && !historyBox.checked) {
       historyBox.checked = true
       selectPage(2)
@@ -267,7 +304,18 @@ for (const [i,key] of keys.entries()) {
     refresh()
     try {
       const txt = new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
-      if (rev === revisions[slot]) install(slot,txt,f.name)
+      if (rev!==revisions[slot]) return
+      if (txt.includes('"MoonL10n-work"')) {
+        let format
+        try {format=JSON.parse(txt)?.format} catch {}
+        if (format==='MoonL10n-work') {
+          imports[slot]=null
+          refresh()
+          alert('这是进度文件，请使用“继续上次工作”打开。')
+          return
+        }
+      }
+      install(slot,txt,f.name)
     } catch {
       if (rev !== revisions[slot]) return
       imports[slot]='failed'
@@ -284,6 +332,8 @@ function install(slot,text,name) {
   imports[slot]=null
   reviewEpoch++
   clearRepair()
+  if (name==='粘贴内容') modified.add(slot)
+  else modified.delete(slot)
   docs[slot] = text
   names[slot] = name
   dirty = true
@@ -299,14 +349,21 @@ function download(name,text) {
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 el('save').onclick = ()=>download('moonl10n-report.json',JSON.stringify(report,null,2))
-el('download').onclick = ()=>download('moonl10n-target.json',docs[1])
+el('download').onclick = ()=>{
+  const file=names[1].replace(/\.json$/i,'')
+  download(file && file!=='粘贴内容'?file+'.checked.json':'moonl10n-target.json',docs[1])
+}
 for (const id of ['blank','broken','fixed','reviewDemo']) el(id).onclick = ()=>reset(id)
-el('current').onclick = ()=>{selectPage(0);paintEditors()}
-el('older').onclick = ()=>{selectPage(2);paintEditors()}
+el('current').onclick = ()=>{selectPage(0);paintEditors();render()}
+el('older').onclick = ()=>{selectPage(2);paintEditors();render()}
 historyBox.onchange = ()=>{reviewEpoch++;selectPage(0);refresh()}
 filters.forEach((b,i)=>b.onclick=()=>{filter=i;limit=chunk;render()})
 el('search').oninput = ()=>{limit=chunk;render()}
 el('more').onclick = ()=>{limit+=chunk;render()}
+el('tableMode').onclick=()=>chooseView(true)
+el('jsonMode').onclick=()=>chooseView(false)
+el('entryCancel').onclick=()=>el('entryDialog').close()
+bindWorkspace()
 bindRepairs()
 bindReviews()
 reset('broken')
