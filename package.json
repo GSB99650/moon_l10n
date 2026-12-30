@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "verify": "moon fmt --check && moon check --target wasm --deny-warn && moon check --target wasm-gc --deny-warn && moon check --target js --deny-warn && npm test && node tools/check-dist.mjs",
+    "verify": "node tools/toolchain.mjs && npm test && node tools/check-dist.mjs",
     "build": "moon build --target js --release && moon build cmd/check --target wasm --release && node web/build.mjs",
     "test": "moon test --target wasm-gc && moon test --target js && moon test --target wasm && npm run build && node tools/smoke.mjs && node tools/batch-test.mjs && node tools/review-test.mjs && node tools/parity-test.mjs && node tools/load-test.mjs"
   }

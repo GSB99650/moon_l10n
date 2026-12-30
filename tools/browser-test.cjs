@@ -1,5 +1,5 @@
 // Optional: requires Playwright and a locally installed Chrome browser.
-const {chromium} = require('playwright')
+const {chromium} = require(require.resolve('playwright',{paths:[__dirname+'/reference',__dirname]}))
 const assert = require('node:assert/strict')
 const {pathToFileURL} = require('node:url')
 const {readFileSync} = require('node:fs')

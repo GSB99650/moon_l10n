@@ -1,0 +1,1 @@
+{"private":true,"type":"module","name":"moonl10n-dev-reference","dependencies":{"@formatjs/icu-messageformat-parser":"3.5.24","playwright":"1.66.1","sprintf-js":"1.1.3"}}

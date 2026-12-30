@@ -1,0 +1,44 @@
+name: MoonL10n
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install stable MoonBit on Linux
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install stable MoonBit on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-RestMethod https://cli.moonbitlang.com/install/powershell.ps1 | Invoke-Expression
+          "$HOME\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Check toolchain, formatting, public interfaces, builds and tests
+        run: npm run verify
+      - name: Independent parsers and browser
+        run: |
+          npm ci --prefix tools/reference --ignore-scripts
+          node tools/reference/compare.mjs
+          node tools/reference/node_modules/playwright/cli.js install chromium
+          node tools/browser-test.cjs
+          node tools/workspace-test.cjs
+        env:
+          BROWSER_CHANNEL: chromium
+      - name: Check for generated interface drift
+        run: git diff --exit-code -- "*.mbti"

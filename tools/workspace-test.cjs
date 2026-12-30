@@ -1,5 +1,5 @@
 // End-to-end task tests. Build first, then run with Playwright and Chrome/Edge.
-const {chromium}=require('playwright')
+const {chromium}=require(require.resolve('playwright',{paths:[__dirname+'/reference',__dirname]}))
 const assert=require('node:assert/strict')
 const {readFileSync}=require('node:fs')
 const {resolve}=require('node:path')
