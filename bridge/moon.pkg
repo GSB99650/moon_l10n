@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/core/json",
   "moonl10n/moon_l10n" @l10n,
 }
 

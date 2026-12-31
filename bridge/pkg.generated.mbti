@@ -20,6 +20,8 @@ pub fn reusable_translation(String, FixedArray[String]) -> String
 
 pub fn review_json(String, String, String, String, String) -> String
 
+pub fn revision_span(String, String) -> String
+
 pub fn suggest_number(String, String, String, String) -> String
 
 // Errors

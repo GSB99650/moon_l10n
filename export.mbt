@@ -98,9 +98,28 @@ pub fn export_report(text : String, format : String) -> String {
   let r = analyze(text) catch { err => return encode_error(err) }
   match format {
     "tasks" => @json.to_json(r.tasks).stringify()
+    "task_csv" => {
+      let out = StringBuilder()
+      out.write_string(
+        "语种,字段路径,处理状态,原文,当前译文,建议译文\r\n",
+      )
+      for t in r.tasks {
+        let status = match t.status {
+          "pending" => "待翻译"
+          "review" => "待复核"
+          _ => "格式异常"
+        }
+        let cells = [t.locale, t.path, status, t.source, t.translation, ""]
+        out.write_string(cells.map(csv_cell).join(",") + "\r\n")
+      }
+      out.to_string()
+    }
     "csv" => export_rows(r, false)
     "html" => export_rows(r, true)
     "json" => @json.to_json(r).stringify()
-    _ => encode_error(Invalid("format", "Expected json, tasks, csv or html"))
+    _ =>
+      encode_error(
+        Invalid("format", "Expected json, tasks, task_csv, csv or html"),
+      )
   }
 }

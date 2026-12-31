@@ -38,6 +38,8 @@ pub fn review(@json.Json, @json.Json, previous~ : (@json.Json, @json.Json), reco
 
 pub fn review_json(String, String, String, String, String) -> String
 
+pub fn revision_span(String, String) -> RevisionSpan
+
 pub fn suggest_number(String, String, previous~ : (String, String)) -> String?
 
 pub fn tokens(String) -> Array[String]
@@ -175,6 +177,14 @@ pub(all) struct ReviewReport {
   issues : Array[Finding]
   applied : Array[Decision]
   unused : Array[Decision]
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct RevisionSpan {
+  prefix : String
+  removed : String
+  inserted : String
+  suffix : String
 }
 
 #derive(Eq)

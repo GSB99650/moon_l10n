@@ -79,3 +79,9 @@ pub fn diff_json(text : String) -> String {
 pub fn export_report(text : String, format : String) -> String {
   @l10n.export_report(text, format)
 }
+
+///|
+#export_name("revision_span")
+pub fn revision_span(a : String, b : String) -> String {
+  @json.to_json(@l10n.revision_span(a, b)).stringify()
+}
