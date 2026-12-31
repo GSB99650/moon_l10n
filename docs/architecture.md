@@ -26,3 +26,10 @@ policy.critical 是不得缺失、空译或错型的指针数组。noNewPlacehol
 本地命名空间 moonl10n/moon_l10n 保持兼容。注册表要求所有者为 GSB99650。用 Python 3 运行 `python tools/stage.py prepare NEW_DIR`，从 HEAD 导出非隐藏文件，仅将 moon.mod、moon.pkg 和生成接口中的模块前缀改为 GSB99650。这个目录应使用短路径，避免 Windows 解包校验路径过长。
 
 在新目录运行 `moon check --deny-warn`、`moon test` 和 `moon publish --dry-run`，在仓库运行 `python tools/stage.py verify PACKAGE.zip`。核对同一 SHA 的双平台 CI 成功后才进行实际发布。在全新工程安装指定版本，运行 README 中的 SDK 测试，并在仓库用 verify 比对安装目录。最后才在相同提交上创建标签和 Release。
+
+
+## 0.8 离线工作台
+
+web/import.js 在对话框内暂存 File 对象。每份文件经过 UTF-8 解码、MoonBit 格式校验及清单级检查，完成后再一次性切换项目。web/project.js 保留共享原文和按语种隔离的原始文本、历史、复核及撤销记录。工作台在打开概览时通过 diff_json 取得字符串状态与诊断，筛选时复用结果。切换语言只切换目标和对应的复核记录。
+
+highlight.mbt 计算 Unicode 标量上的最小连续替换区间，数字变化扩展到整段十进制数字。它不计算完整字素簇或多段最短编辑序列。页面使用文本节点显示结果。export.mbt 的 task_csv 复用公式保护和 CSV 引号处理。CSV 包含待翻译、待复核和格式异常的原文字符串，文件级和结构性问题要看完整报告。
