@@ -48,6 +48,11 @@ function previewRepairs() {
   el('repairInfo').textContent=edits.length
     ? scope+'，共 '+edits.length+' 项建议。数字变化请核对含义和单位后再勾选。'
     : scope+'没有可自动修改的内容。可在译文清单中逐条编辑或补译。'
+  el('selection').hidden=edits.length<2
+  for(const id of ['selectSafe','selectAll','selectNone'])el(id).onclick=()=>{
+    for(const e of edits)e.check.checked=id==='selectAll'||(id==='selectSafe'&&!e.manual)
+    update()
+  }
   const checked=()=>edits.filter(e=>e.check.checked)
   function update() {
     const count=checked().length
@@ -64,6 +69,10 @@ function previewRepairs() {
     edit.check=check
     head.append(check,node('code','',edit.path),node('span',edit.manual?'manual':'auto',edit.manual?'数字 · 需确认':'变量名'))
     row.append(head,node('small','','原文　'+edit.src),node('span','removed','−  '+edit.before),node('span','added','+  '+edit.after))
+    const old=row.querySelector('.removed'), next=row.querySelector('.added')
+    spanText(old,edit.before,edit.after,false)
+    spanText(next,edit.before,edit.after,true)
+    old.prepend('−  ');next.prepend('+  ')
     box.append(row)
   }
   update()

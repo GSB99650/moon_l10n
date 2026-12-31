@@ -3,6 +3,11 @@ function bindQuality(){
   const panel=el('overview'), source=el('origin'), content=el('qResult')
   const labels={missing:'缺少字段',extra:'多余字段',empty:'译文为空',type:'类型不符',placeholder:'占位符',stale:'待复核',icu_syntax:'ICU 语法',icu_structure:'ICU 结构'}
   let manifest, rows=[], generation=0
+  const tips=new Map([
+    ['missing','请添加对应的字段或数组项。'],['extra','请先确认项目不再使用此字段，再移除。'],
+    ['stale','原文已变更，译文仍沿用旧版本。请修改或复核。'],['empty','请补充译文，不能只含空白字符。'],
+    ['placeholder','请核对参数名称、格式和出现次数。'],['type','请保持 JSON 值的类型与原文一致。']
+  ])
   function filterRows(){
     const path=el('qpath').value.toLowerCase()
     const selected=rows.filter(r=>r.path.toLowerCase().includes(path)
@@ -12,8 +17,10 @@ function bindQuality(){
     el('qcount').textContent='匹配 '+selected.length+' 条问题'+(selected.length>100?'，显示前 100 条':'')
     el('qrows').replaceChildren(...selected.slice(0,100).map(d=>{
       const line=node('div','qLine '+d.severity,'')
+      const tip=tips.get(d.code)
+      const reason=tip?tip+(['placeholder','type'].includes(d.code)?' '+d.reason:''):d.reason+' — '+d.suggestion
       line.append(node('b','',d.locale+' · '+labels[d.code]),node('code','',d.path),
-        node('span','',(d.file==='source'?'原文':'译文')+(d.code.startsWith('icu')?' +'+d.position:'')+' · '+d.reason+' — '+d.suggestion))
+        node('span','',(d.file==='source'?'原文':'译文')+(d.code.startsWith('icu')?' +'+d.position:'')+' · '+reason))
       return line
     }))
   }
@@ -21,6 +28,7 @@ function bindQuality(){
     generation++
     content.hidden=true
     el('currentOptions').hidden=!current
+    for(const id of ['allLocales','useCurrent','useDemo'])buttonState(el(id),id==='useDemo'&&text===releaseSample)
     manifest=text
     if(!text){source.textContent=name;return}
     const r=JSON.parse(engine.diff(text))
@@ -56,17 +64,32 @@ function bindQuality(){
     filterRows()
   }
   function workspace(){
+    el('tag').parentElement.hidden=false
+
     if(!report || report.error)return draw(null,'请补齐工作区文件，或打开版本清单。',true)
     const history=historyBox.checked
     const data='{"mode":'+JSON.stringify(el('syntax').value)+',"source":'+docs[0]+
       (history?',"previousSource":'+docs[2]:'')+',"locales":[{"locale":'+JSON.stringify(el('tag').value)+',"target":'+docs[1]+
       (history?',"previousTarget":'+docs[3]+',"reviews":'+JSON.stringify({version:1,records}):'')+'}]}'
     draw(data,'工作区 · '+names[1],true)
+    buttonState(el('useCurrent'),true)
   }
-  el('quality').onclick=()=>{workspace();panel.showModal()}
+  function projectReport(){
+    try{draw(fullManifest(el('syntax').value),'全部语言 · '+el('syntax').selectedOptions[0].text,true)}
+    catch{draw(null,'请补齐各语种的文件并修复 JSON 后重试。')}
+    el('tag').parentElement.hidden=true
+    buttonState(el('allLocales'),true);buttonState(el('useCurrent'),false)
+  }
+  el('quality').onclick=()=>{
+    el('tag').value=localeOf(names[1])
+    if(languages.length>1)projectReport();else workspace()
+    panel.showModal()
+  }
+  el('allLocales').onclick=projectReport
   el('dismiss').onclick=()=>panel.close()
   panel.onclose=()=>{generation++;manifest=null;rows=[]}
-  el('useCurrent').onclick=el('tag').onchange=el('syntax').onchange=workspace
+  el('useCurrent').onclick=el('tag').onchange=workspace
+  el('syntax').onchange=()=>el('tag').parentElement.hidden?projectReport():workspace()
   el('useDemo').onclick=()=>draw(releaseSample,'双语示例 · ICU')
   el('template').onclick=()=>download('release.json',releaseSample)
   el('manifest').onchange=async e=>{

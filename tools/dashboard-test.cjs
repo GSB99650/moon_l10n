@@ -1,0 +1,108 @@
+// Offline end-to-end check using actual browser File objects and downloads.
+const {chromium}=require(require.resolve('playwright',{paths:[__dirname+'/reference',__dirname]}))
+const assert=require('node:assert/strict')
+const {readFileSync}=require('node:fs')
+const {resolve}=require('node:path')
+const {pathToFileURL}=require('node:url')
+async function test(){
+  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
+  try{
+    const page=await browser.newPage()
+    page.setDefaultTimeout(5000)
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('External request')})
+    page.on('dialog',d=>d.accept())
+    const click=id=>page.locator('#'+id).click()
+    const text=id=>page.innerText('#'+id)
+    const file=(name,s)=>({name,mimeType:'application/json',buffer:Buffer.from(s)})
+    const download=async id=>{
+      const [d]=await Promise.all([page.waitForEvent('download'),click(id)])
+      return readFileSync(await d.path(),'utf8')
+    }
+    const capture=async name=>{
+      if(process.env.DASH_SHOTS)await page.screenshot({path:resolve(process.env.DASH_SHOTS,name+'.png'),fullPage:true})
+    }
+    await page.goto(pathToFileURL(resolve('dist/MoonL10n.html')).href)
+    const language=tag=>page.locator('.language').filter({hasText:tag}).click()
+    for(const width of [320,390,768,1024,1366]){
+      await page.setViewportSize({width,height:900})
+      assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),'overflow '+width)
+      if([390,1366].includes(width))await capture('home-'+width)
+    }
+    assert.equal(await text('percent'),'71%')
+    assert.equal(await page.locator('.task').count(),6)
+    assert.equal(await page.innerText('.task .previous mark'),'7')
+    const tasks=await download('tasksFile')
+    assert.ok(tasks.includes('"/cart/payment"')&&tasks.includes('"zh"')&&tasks.includes('"fr"')&&!tasks.includes('"ja"'))
+    await click('repair')
+    await click('selectNone')
+    assert.ok(await page.isDisabled('#applyRepair'))
+    await click('selectSafe')
+    assert.equal(await page.locator('.repairItem input:checked').count(),1)
+    await click('selectAll')
+    assert.equal(await page.locator('.repairItem input:checked').count(),2)
+    await capture('plan')
+    await click('applyRepair')
+    assert.equal(await text('percent'),'80%')
+    await language('ja.json')
+    assert.match(await text('list'),/检查通过/)
+    assert.ok(await page.isHidden('#undoRepair'))
+    await language('zh.json')
+    await click('undoRepair')
+    assert.equal(await text('percent'),'71%')
+    await click('redoRepair')
+    await language('fr.json')
+    await page.locator('.task .editEntry').click()
+    await page.fill('#entryText','Payer')
+    await click('entrySave')
+    assert.equal(await text('percent'),'85%')
+    const saved=await download('saveWork')
+    await page.reload()
+    await page.setInputFiles('#openWork',file('work.json',saved))
+    await page.waitForSelector('#workStatus:not([hidden])')
+    assert.equal(await text('percent'),'85%')
+    assert.equal(JSON.parse(await download('download')).cart.payment,'Payer')
+    await language('zh.json')
+    assert.equal(JSON.parse(await download('download')).account.trial,'免费试用 30 天')
+    const docs={
+      'fr.json':'{"x":"Un","num":42}',
+      'zh.json':'{\r\n"x": "7 天","num":9007199254740993\r\n}',
+      'labels.json':'{"x":"30 days","num":42}',
+      'zh.old.json':'{"x":"7 天"}',
+      'labels.old.json':'{"x":"7 days"}'
+    }
+    await page.locator('#banner').evaluate((element,bundle)=>{
+      const transfer=new DataTransfer()
+      for(const [name,body] of Object.entries(bundle))transfer.items.add(new File([body],name,{type:'application/json'}))
+      element.dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}))
+    },docs)
+    await page.locator('.fileItem').filter({hasText:'labels.json'}).locator('input').check()
+    await capture('import')
+    await click('runBatch')
+    await page.waitForSelector('#batchDialog',{state:'hidden'})
+    assert.equal(await page.locator('.language').count(),2)
+    await language('zh.json')
+    assert.equal(await page.locator('.task .stale').count(),1)
+    await click('repair')
+    await page.check('.repairItem input')
+    await click('applyRepair')
+    assert.equal(await download('download'),docs['zh.json'].replace('7 天','30 天'))
+    await click('jsonMode')
+    await page.selectOption('#localePicker','0')
+    assert.equal(await page.inputValue('#dst'),docs['fr.json'])
+    await click('homeMode')
+    await click('importFiles')
+    await page.setInputFiles('#bundleInput',[file('en.json','{"a":1}'),file('zh.json','{"x":1,"x":2}')])
+    await click('runBatch')
+    await page.waitForFunction(()=>document.querySelector('#batchStatus').textContent.includes('格式错误'))
+    await click('cancelFiles')
+    assert.equal(await download('download'),docs['fr.json'])
+    await click('guide')
+    await click('tryDemo')
+    assert.equal(await page.locator('.language').count(),3)
+    assert.deepEqual(errors,[])
+    console.log('Dashboard, multi-file drop, history, per-language undo, CSV, progress round-trip and rollback passed')
+  }finally{await browser.close()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1})

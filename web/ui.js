@@ -25,6 +25,8 @@ function buttonState(button, active) {
 }
 
 function refresh() {
+  syncLanguage()
+  dashboardResult=null
   positions.fill(null)
   catalogView=null
   limit = chunk
@@ -70,8 +72,10 @@ function render() {
   const table=inTable && !blocked && !offset
   el('tableMode').disabled=blocked
   buttonState(el('tableMode'),table)
-  buttonState(el('jsonMode'),!table)
-  el('editors').hidden=table
+  buttonState(el('jsonMode'),!table&&!home)
+  drawProject()
+  el('taskHead').hidden=!home||blocked||!r.issues.length
+  el('editors').hidden=home||table
   el('columns').hidden=!table
   el('leftHeading').textContent='原文'+(names[0]?' · '+names[0]:'')
   el('rightHeading').textContent='当前译文'+(names[1]?' · '+names[1]:'')
@@ -90,7 +94,7 @@ function render() {
     if (r) list.append(node('div','state fail',sides[roles.indexOf(r.file)]+'格式错误 · '+r.error))
     return
   }
-  el('summary').textContent = table?'译文清单':'检查结果'
+  el('summary').textContent = home?'翻译待办':table?'译文清单':'检查结果'
   const query=el('search').value.trim().toLowerCase()
   const {rows,issues}=catalogRows()
   const candidates=table?rows:issues
@@ -100,10 +104,16 @@ function render() {
     btn.textContent=['全部','错误','提醒'][i]+'  '+[candidates.length,r.errors,r.warnings][i]
   })
   el('repair').disabled=!visibleRows.some(item=>item.code!=='ok')
+  if(home) {
+    const order=['stale','placeholder','missing','empty','type','extra']
+    visibleRows.sort((a,b)=>order.indexOf(a.code)-order.indexOf(b.code))
+  }
+  el('repairLabel').textContent=home?'批量修复':'自动修复'
   const matches=visibleRows.length
   el('scope').hidden=!query && !filter
   el('scope').textContent='当前筛选 '+matches+' 项，自动修复仅处理匹配项。下载译文和报告仍包含全文件。'
   for (const item of visibleRows.slice(0,limit)) {
+    if(home){list.append(drawTask(item));continue}
     if (table) {list.append(drawTranslation(item));continue}
     const warning=['extra','stale'].includes(item.code)
     const [label,desc]=describe(item)
@@ -130,6 +140,7 @@ function render() {
 }
 
 function locate(item) {
+  if(home)chooseView(false)
   if (offset) {inTable=false;selectPage(0);paintEditors();render()}
   const idx = item.code === 'missing' ? 0 : 1
   const field = el(keys[idx])
@@ -215,8 +226,11 @@ function selectPage(idx) {
 
 function reset(mode) {
   if (dirty && !confirm('将替换当前编辑的内容，是否继续？')) return false
+  home=false
+  languages=[];selectedLanguage=0
   inTable=false
   el('workStatus').hidden=true
+  window.scrollTo(0,0)
   modified.clear()
   resetReviews()
   clearRepair()
@@ -230,6 +244,7 @@ function reset(mode) {
     docs = [samples[5],samples[6],samples[7],samples[6]]
     names = ['en.json','zh.json','en.old.json','zh.json']
   }
+  if(mode==='broken') languages=[languageFile('zh.json',docs[1],docs[3],names[3]),languageFile('ja.json',samples[8]),languageFile('fr.json',samples[9])]
   for (let i=0;i<4;i++) revisions[i]++
   dirty = false
   historyBox.checked = demo
@@ -282,7 +297,7 @@ for (const [i,key] of keys.entries()) {
     panel.classList.remove('dropping')
     if (!e.dataTransfer.types.includes('Files')) return
     e.preventDefault()
-    if (e.dataTransfer.files.length!==1) {alert('每次请拖入一份 JSON 文件。');return}
+    if (e.dataTransfer.files.length!==1) {el('importFiles').click();el('dropPanel').ondrop(e);return}
     loadFile(e.dataTransfer.files[0])
   }
   input.onchange=e=>{
@@ -293,6 +308,8 @@ for (const [i,key] of keys.entries()) {
   async function loadFile(f) {
     if(f.size>33554432){alert('文件超过 32 MiB，请拆分后导入。');return}
     const slot = offset+i
+    if(!demo && languages.length>1 && !confirm('仅替换当前文件，原文将影响所有语言。继续吗？'))return
+    if(!demo && languages.length>1 && slot===1 && languages.some((l,j)=>j!==selectedLanguage&&localeOf(l.name)===localeOf(f.name))){alert('译文文件重名，请改名后重试。');return}
     if (demo && !reset('blank')) return
     if (modified.has(slot) && !confirm('导入将替换已修改的'+sides[slot]+'，是否继续？')) return
     if (slot>=2 && !historyBox.checked) {
@@ -312,7 +329,7 @@ for (const [i,key] of keys.entries()) {
         if (format==='MoonL10n-work') {
           imports[slot]=null
           refresh()
-          alert('这是进度文件，请使用“继续上次工作”打开。')
+          alert('这是进度文件，请使用“打开进度”打开。')
           return
         }
       }
@@ -364,8 +381,10 @@ el('more').onclick = ()=>{limit+=chunk;render()}
 el('tableMode').onclick=()=>chooseView(true)
 el('jsonMode').onclick=()=>chooseView(false)
 el('entryCancel').onclick=()=>el('entryDialog').close()
+bindProject()
 bindQuality()
 bindWorkspace()
 bindRepairs()
 bindReviews()
 reset('broken')
+showHome()

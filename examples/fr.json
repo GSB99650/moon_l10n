@@ -1,0 +1,12 @@
+{
+  "account": {
+    "welcome": "Bienvenue, {name} !",
+    "trial": "Essai gratuit de 30 jours",
+    "logout": "Se déconnecter"
+  },
+  "cart": {
+    "items": "{count} articles",
+    "payment": ""
+  },
+  "help": ["Assistance", "Conditions"]
+}

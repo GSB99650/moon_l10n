@@ -16,9 +16,18 @@ function bindWorkspace() {
     if (!confirm('进度文件包含当前及历史原文、译文、文件名和复核理由。请妥善保管，交付译文请使用“下载当前译文”。')) return
     const state={format:'MoonL10n-work',version:1,docs,names,history:historyBox.checked,
       records,table:inTable,query:el('search').value,filter}
-    download('moonl10n-work.json',JSON.stringify(state))
+    state.home=home
+    if(languages.length>1){
+      state.version=2
+      state.selected=selectedLanguage
+      state.targets=languages.map(({name,text,oldName,prior,records,history},i)=>
+        i===selectedLanguage?null:{name,text,oldName,prior,records,history})
+    }
+    const serialized=JSON.stringify(state)
+    if(new Blob([serialized]).size>134217728){message('进度文件过大，请分批保存。');return}
+    download('moonl10n-work.json',serialized)
     savedEpoch=reviewEpoch
-    message('已请求下载进度文件。请确认下载完成，下次用“继续上次工作”打开它。')
+    message('已请求下载进度文件。请确认下载完成，下次用“打开进度”打开它。')
   }
   el('openWork').onchange=async event=>{
     const file=event.target.files[0]
@@ -32,7 +41,7 @@ function bindWorkspace() {
       const state=JSON.parse(text)
       const strings=(v,nullable=false)=>Array.isArray(v) && v.length===4 &&
         v.every(x=>typeof x==='string' || (nullable && x===null))
-      if (state?.format!=='MoonL10n-work' || state.version!==1 ||
+      if (state?.format!=='MoonL10n-work' || ![1,2].includes(state.version) ||
           !strings(state.docs,true) || !strings(state.names) ||
           typeof state.history!=='boolean' || typeof state.table!=='boolean' ||
           typeof state.query!=='string' || ![0,1,2].includes(state.filter) ||
@@ -40,11 +49,26 @@ function bindWorkspace() {
       // Validate decisions independently of the drafts, which may be incomplete.
       const decisionText=JSON.stringify({version:1,records:state.records})
       if (JSON.parse(engine.review('{}','{}','{}','{}',decisionText)).error) throw Error('Invalid decisions')
+      let group=[]
+      if(state.version===2){
+        if(!Array.isArray(state.targets)||state.targets.length<2||state.targets.length>32||
+          !Number.isInteger(state.selected)||state.targets[state.selected]!==null)throw Error()
+        group=state.targets.map((t,i)=>{
+          if(i===state.selected)return languageFile(state.names[1],state.docs[1])
+          if(typeof t?.name!=='string'||typeof t.oldName!=='string'||typeof t.history!=='boolean'||
+            ![t.text,t.prior].every(x=>x===null||typeof x==='string')||!Array.isArray(t.records)||
+            JSON.parse(engine.review('{}','{}','{}','{}',JSON.stringify({version:1,records:t.records}))).error)throw Error()
+          return {...languageFile(t.name,t.text,t.prior,t.oldName),records:t.records,history:t.history,modified:true}
+        })
+      }
       if (epoch!==reviewEpoch || imports.some(x=>x==='reading') || document.querySelector('dialog[open]')) {
         message('读取期间内容有变化，请重新打开进度文件。')
         return
       }
       if (!reset('blank')) return
+      languages=group
+      selectedLanguage=group.length?state.selected:0
+      home=state.home===true&&!state.table
       docs=state.docs
       names=state.names
       savedEpoch=reviewEpoch

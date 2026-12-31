@@ -90,6 +90,7 @@ function drawTranslation(entry) {
 }
 
 function chooseView(on) {
+  home=false
   inTable=on
   if (on && offset) selectPage(0)
   limit=chunk
@@ -106,6 +107,12 @@ function openEntry(entry) {
   const following=visibleRows.slice(at+1).find(pending) || visibleRows.find(pending)
   el('entryTitle').textContent=remove?'移除多余字段':entry.code==='missing'?'补充译文':'编辑译文'
   el('entryPath').textContent=path
+  el('beforeText').hidden=entry.code!=='stale'
+  if(entry.code==='stale'){
+    const prior=node('div','','')
+    spanText(prior,entry.actual,entry.expected,false)
+    el('beforeText').replaceChildren('上版原文',prior)
+  }
   el('entrySource').textContent=remove?entry.target:entry.source
   el('entryLabel').textContent=remove?'将要移除的内容':'原文'
   el('entryNote').textContent=remove?'请先确认产品已不再使用这个字段。移除只影响当前译文副本。':

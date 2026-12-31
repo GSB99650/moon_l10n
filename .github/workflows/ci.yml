@@ -39,6 +39,7 @@ jobs:
           node tools/browser-test.cjs
           node tools/workspace-test.cjs
           node tools/quality-test.cjs
+          node tools/dashboard-test.cjs
         env:
           BROWSER_CHANNEL: chromium
       - name: Validate registry namespace against the same commit

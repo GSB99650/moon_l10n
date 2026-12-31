@@ -17,6 +17,9 @@ async function test(){
       return readFileSync(await file.path(),'utf8')
     }
     await page.click('#quality')
+    assert.equal(await page.locator('.qCard').count(),3)
+    assert.equal(await page.locator('.qLine').count(),7)
+    await page.click('#useCurrent')
     assert.equal(await page.locator('.qLine').count(),6)
     await page.selectOption('#syntax','plain')
     assert.equal(await page.locator('.qLine').count(),5)

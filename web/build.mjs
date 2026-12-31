@@ -9,10 +9,10 @@ for(const field of map[1].split(',')){
   names[alias]=id
 }
 if(!names.check_json || !names.compare_json || !names.review_json || !names.repair_placeholder || !names.suggest_number || !names.reusable_translation) throw Error('Missing JS bridge functions')
-const data=['en','zh','en.old','zh.old','zh.fixed','review/en','review/zh','review/en.old'].map(n=>read('examples/'+n+'.json').trim())
+const data=['en','zh','en.old','zh.old','zh.fixed','review/en','review/zh','review/en.old','ja','fr'].map(n=>read('examples/'+n+'.json').trim())
 const body = [
   bridge,
-  'const engine = {plan:'+names.plan_json+',diff:'+names.diff_json+',export:'+names.export_report+',check:'+names.check_json+',compare:'+names.compare_json+',review:'+names.review_json+',repair:'+names.repair_placeholder+',number:'+names.suggest_number+',reuse:'+names.reusable_translation+'};',
+  'const engine = {span:'+names.revision_span+',plan:'+names.plan_json+',diff:'+names.diff_json+',export:'+names.export_report+',check:'+names.check_json+',compare:'+names.compare_json+',review:'+names.review_json+',repair:'+names.repair_placeholder+',number:'+names.suggest_number+',reuse:'+names.reusable_translation+'};',
   'const samples = '+JSON.stringify(data)+';',
   read('web/locations.js'),
   read('web/reviews.js'),
@@ -21,10 +21,12 @@ const body = [
   read('web/repairs.js'),
   'const releaseSample='+JSON.stringify(read('examples/release.json'))+';',
   read('web/quality.js'),
+  read('web/project.js'),
+  read('web/import.js'),
   read('web/ui.js')
 ].join('\n').replace(/<\/script/gi,'<\\/script')
 const license = read('LICENSE')+'\n'+read('THIRD_PARTY.md')+'\n'+read('LICENSE-core.txt')
-const html=read('web/index.html').replace('/*STYLE*/',()=>read('web/style.css')).replace('{{VERSION}}',JSON.parse(read('package.json')).version).replace('/*APP*/',()=>body).replace('<!--LICENSE-->',()=>'<!--'+license.replaceAll('--','- -')+'-->')
+const html=read('web/index.html').replace('<!--SKY-->',()=>read('web/moon.svg')).replace('/*STYLE*/',()=>read('web/style.css')+'\n'+read('web/dashboard.css')).replace('{{VERSION}}',JSON.parse(read('package.json')).version).replace('/*APP*/',()=>body).replace('<!--LICENSE-->',()=>'<!--'+license.replaceAll('--','- -')+'-->')
 mkdirSync('dist',{recursive:true})
 writeFileSync('dist/MoonL10n.html',html)
 writeFileSync('dist/bridge.mjs',bridge)
