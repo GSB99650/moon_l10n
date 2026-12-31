@@ -214,3 +214,17 @@ nav{margin-top:12px}
 #reuse small{color:var(--green)}
 #reuseValue{white-space:pre-wrap;flex:1;min-width:0;max-height:16vh;overflow:auto}
 #useTranslation{padding:5px 9px;font-size:12px}
+#overview{max-width:min(940px,96vw);max-height:92vh;padding:clamp(15px,3vw,30px)}
+#overview .group{justify-content:flex-start;margin:14px 0}
+#overview h2{margin:0}#overview progress{width:100%;height:12px;accent-color:var(--green)}
+#overview input:not([type=file]),#overview select{padding:7px 10px;border:1px solid #cbd9e4;max-width:100%;font:inherit;font-size:14px;color:inherit;background:white;border-radius:7px}
+#overview #tag{width:100px}#currentOptions label{display:inline-block;margin:4px 12px 0 0}
+#score{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}
+.qCard{padding:15px 18px;border-radius:10px;background:#eff8f6;font-size:14px;line-height:1.9}
+.qCard strong{font-size:21px;color:var(--green)}
+#changes{margin:16px 0}#changes summary{cursor:pointer;color:#265282;font-weight:600}
+#timeline,#qrows{max-height:28vh;overflow:auto}
+.qLine{display:grid;grid-template-columns:1fr 1fr 3fr;gap:12px;padding:12px 2px;border-top:1px solid #dfe8ed;font-size:14px}
+.qLine b{color:#b03842}.qLine.warning b{color:#976018}#overview code{margin:0;line-height:1.7}
+#overview{overflow-wrap:anywhere}#overview #exports{justify-content:flex-end;margin-bottom:0}
+@media(max-width:680px){.qLine{grid-template-columns:1fr;gap:4px}}

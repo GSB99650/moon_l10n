@@ -21,17 +21,9 @@ function commitTranslation(next,title) {
   setTranslation(next,title)
 }
 function repairPlan(issues) {
-  const edits = []
-  for (const issue of issues) {
-    const {path,code} = issue
-    if (code!=='placeholder' && code!=='stale') continue
-    const {range:[start,end],target:before,source:src}=issue
-    // A stale finding already guarantees both translations are identical.
-    const after = code==='placeholder' ? engine.repair(src,before)
-      : engine.number(src,before,issue.actual,before)
-    if (after && after!==before) edits.push({path,src,start,end,before,after,manual:code==='stale'})
-  }
-  return edits.sort((a,b)=>a.start-b.start)
+  const candidates=issues.filter(i=>['placeholder','stale'].includes(i.code)).map(
+    ({path,code,range:[start,end],source:src,target:before,actual:prior})=>({path,code,start,end,src,before,prior}))
+  return JSON.parse(engine.plan(docs[1],JSON.stringify(candidates)))
 }
 function setTranslation(text,title) {
   modified.add(1)

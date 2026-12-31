@@ -87,6 +87,7 @@ function bindReviews() {
     const msg = el('reviewMessage')
     msg.textContent = ''
     try {
+      if(f.size>33554432)throw Error('Review file too large')
       const text = new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
       if (epoch!==reviewEpoch || !historyBox.checked || !report || report.error) return
       const checked = JSON.parse(engine.review(...docs,text))

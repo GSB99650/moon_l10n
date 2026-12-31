@@ -26,6 +26,7 @@ function bindWorkspace() {
     if (!file) return
     const id=++opening, epoch=reviewEpoch
     try {
+      if(file.size>134217728)throw Error('Workspace too large')
       const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
       if (id!==opening) return
       const state=JSON.parse(text)

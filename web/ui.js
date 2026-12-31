@@ -291,6 +291,7 @@ for (const [i,key] of keys.entries()) {
     if (f) return loadFile(f)
   }
   async function loadFile(f) {
+    if(f.size>33554432){alert('文件超过 32 MiB，请拆分后导入。');return}
     const slot = offset+i
     if (demo && !reset('blank')) return
     if (modified.has(slot) && !confirm('导入将替换已修改的'+sides[slot]+'，是否继续？')) return
@@ -344,7 +345,7 @@ function install(slot,text,name) {
 function download(name,text) {
   const link = document.createElement('a')
   link.download = name
-  link.href = URL.createObjectURL(new Blob([text],{type:'application/json'}))
+  link.href = URL.createObjectURL(new Blob([text],{type:name.endsWith('.html')?'text/html':name.endsWith('.csv')?'text/csv':'application/json'}))
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
@@ -363,6 +364,7 @@ el('more').onclick = ()=>{limit+=chunk;render()}
 el('tableMode').onclick=()=>chooseView(true)
 el('jsonMode').onclick=()=>chooseView(false)
 el('entryCancel').onclick=()=>el('entryDialog').close()
+bindQuality()
 bindWorkspace()
 bindRepairs()
 bindReviews()

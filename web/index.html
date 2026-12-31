@@ -21,7 +21,7 @@
 </div></div>
 <div class="workbar"><div class="switchView">
 <button id="jsonMode">JSON 编辑</button><button id="tableMode">译文清单</button></div>
-<div class="group progress"><button id="saveWork">保存进度</button><label class="load">继续上次工作<input id="openWork" type="file" accept=".json"></label></div></div>
+<div class="group progress"><button id="quality">多语言报告</button><button id="saveWork">保存进度</button><label class="load">继续上次工作<input id="openWork" type="file" accept=".json"></label></div></div>
 <p id="workStatus" hidden role="status"></p>
 <div class="notice"><span role="status" id="repairNotice"></span><button id="undoRepair" hidden><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M8 5l-5 5 5 5M3 10h11a6 6 0 0 1 0 12"/></svg> 撤销修改</button><button hidden id="redoRepair">重做</button></div>
 <nav><div class="group"><button class="active" id="current">当前版本</button><button id="older">上一版本</button></div><div class="group"><span id="mode"></span><label class="switch"><input id="history" type="checkbox" checked>对照上一版本</label></div></nav>
@@ -44,6 +44,22 @@
 <div id="list"></div><button hidden id="more"></button></section>
 <footer><span>路径按 JSON Pointer 表示，数组下标从 0 开始。提醒项需人工复核。</span><span class="version">Built with MoonBit</span></footer>
 </main>
+<dialog id="overview" aria-labelledby="qualityTitle">
+<div class="row"><h2 id="qualityTitle">多语言质量报告</h2><button id="dismiss">返回编辑</button></div>
+<div class="group" id="sourceOptions">
+<button id="useCurrent">当前工作区</button><button id="useDemo">双语示例</button>
+<label class="load">打开版本清单<input type="file" accept=".json" id="manifest"></label>
+<button id="template">下载清单示例</button></div>
+<div id="currentOptions"><label>译文语言 <input id="tag" value="zh-CN" maxlength="64"></label>
+<label>占位符 <select id="syntax"><option value="auto">自动识别</option><option value="plain">纯文本</option><option value="named">具名变量</option><option value="printf">printf</option><option value="icu">ICU 子集</option></select></label></div>
+<p id="origin" role="status"></p>
+<div id="qResult" hidden>
+<div id="score"></div>
+<details id="changes"><summary id="changeCount"></summary><div id="timeline"></div></details>
+<div class="group"><select id="qlang" aria-label="语言"></select><select id="qseverity" aria-label="严重程度"><option value="">全部级别</option><option value="error">错误</option><option value="warning">提醒</option></select><select id="qcode" aria-label="问题类型"></select><input id="qpath" aria-label="按路径筛选" placeholder="搜索路径" type="search"></div>
+<p id="qcount" role="status"></p><div id="qrows"></div>
+<div class="group" id="exports"><small>导出完整报告</small><button data-format="html">离线 HTML</button><button data-format="json">JSON</button><button data-format="csv">问题 CSV</button><button data-format="tasks" class="primary">待办清单</button></div>
+</div></dialog>
 <dialog id="reviewDialog" aria-labelledby="reviewTitle">
   <form id="reviewForm">
     <h2 id="reviewTitle">确认译文能否沿用</h2><code id="reviewPath"></code>
