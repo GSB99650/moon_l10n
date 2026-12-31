@@ -56,6 +56,7 @@ function bindShowcase(){
   }
   expand(false)
   toggle.onclick=()=>expand(toggle.getAttribute('aria-expanded')!=='true')
+  bindWalkthrough({zh,fixed,check,lookup,source,original,corrected})
   const work=document.querySelector('main')
   let savedScroll=0
   function switchPage(intro){

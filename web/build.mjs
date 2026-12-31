@@ -25,11 +25,12 @@ const body = [
   read('web/quality.js'),
   read('web/project.js'),
   read('web/import.js'),
+  read('web/walkthrough.js'),
   read('web/showcase.js'),
   read('web/ui.js')
 ].join('\n').replace(/<\/script/gi,'<\\/script')
 const license = read('LICENSE')+'\n'+read('THIRD_PARTY.md')+'\n'+read('LICENSE-core.txt')
-const html=read('web/index.html').replace('<!--SKY-->',()=>read('web/moon.svg')).replace('/*STYLE*/',()=>read('web/style.css')+'\n'+read('web/dashboard.css')+'\n'+read('web/showcase.css')).replace('{{VERSION}}',JSON.parse(read('package.json')).version).replace('/*APP*/',()=>body).replace('<!--LICENSE-->',()=>'<!--'+license.replaceAll('--','- -')+'-->')
+const html=read('web/index.html').replace('<!--SKY-->',()=>read('web/moon.svg')).replace('/*STYLE*/',()=>read('web/style.css')+'\n'+read('web/dashboard.css')+'\n'+read('web/showcase.css')+'\n'+read('web/walkthrough.css')).replace('{{VERSION}}',JSON.parse(read('package.json')).version).replace('/*APP*/',()=>body).replace('<!--LICENSE-->',()=>'<!--'+license.replaceAll('--','- -')+'-->')
 mkdirSync('dist',{recursive:true})
 writeFileSync('dist/MoonL10n.html',html)
 writeFileSync('dist/bridge.mjs',bridge)

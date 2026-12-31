@@ -5,11 +5,11 @@
 #introTools,#introTools small,.exampleHead>div,#exampleScore{display:flex;align-items:center;gap:8px}
 #introTools small{color:#50627a;margin-right:18px;font-size:13px}
 #introTools small .icon{color:#129878}
-#enterWork{padding:10px 17px;font-size:14px;gap:10px}
+#enterWork{padding:9px 15px;font-size:14px;gap:9px;color:var(--accent);border-color:#d8d0fa}
 #intro{padding:26px 0}
 #story{position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;border-radius:18px;background:linear-gradient(100deg,#efedff,#e9e6ff);box-shadow:inset 0 0 0 1px #e5e2f9}
-#story #sky{height:100%;right:-15px;z-index:-1;mask-image:linear-gradient(90deg,transparent 4%,black 43%)}
-.storyLead{padding:28px 3.2% 31px}
+#story #sky{height:100%;max-height:210px;right:-25px;top:auto;z-index:-1;mask-image:linear-gradient(90deg,transparent 4%,black 43%)}
+.storyLead{padding:23px 3.2% 25px}
 .eyebrow{font-size:14px;font-weight:650;color:#6046c9;letter-spacing:.3px}
 #introTitle{font-size:clamp(23px,2.45vw,33px);font-weight:720;letter-spacing:-.5px;color:#201e42;margin:7px 0 8px}
 #introTitle em{font-style:normal;color:#6441e4;white-space:nowrap}
@@ -28,7 +28,7 @@
 .exampleHead>div:last-child{background:#effaf5;color:#067558}
 .exampleHead .icon{width:18px;height:18px}
 .exampleCell strong{font-size:18px;font-weight:600;line-height:1.6;overflow-wrap:anywhere}
-.exampleCell small{display:block;margin-top:3px;color:#737890;font-size:13px}
+.exampleCell small{display:block;margin-top:3px;color:#636980;font-size:13px}
 .exampleCell:nth-child(2) small{color:#b33953}
 .exampleCell:last-child small{color:#127356}
 .exampleCell mark{padding:1px 3px}
@@ -44,13 +44,13 @@
 #expandExample[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
 .introNote{text-align:center;font-size:13px;color:#656c88;margin:15px 8px 0}
 @media(max-width:1060px){
- #story #sky{height:88%;top:auto;right:-44px;mask-image:linear-gradient(90deg,transparent 18%,black 46%)}
+ #story #sky{height:78%;top:auto;right:-44px;mask-image:linear-gradient(90deg,transparent 18%,black 46%)}
  .storyLead p{font-size:14px;max-width:445px}
  .exampleGrid>div,.introHeading,.introBottom{padding-inline:20px}
  .exampleCell strong{font-size:16px}
 }
 @media(max-width:900px){
- #story #sky{height:68%;right:-34px}
+ #story #sky{height:60%;right:-34px}
  .storyLead p{max-width:370px}
  .exampleGrid>div{padding-inline:15px}
  #backExample .icon{display:none}
@@ -96,10 +96,11 @@
 }
 @media(min-width:731px) and (max-height:800px){
  #intro{padding:16px 0}
- .storyLead{padding-block:20px}
+ .storyLead{padding-block:16px}
+ #introTitle{margin:3px 0 4px}
  #comparison{margin-top:16px}
  .introHeading,.introBottom{padding-block:11px}
- .exampleGrid>div{padding-block:12px}
+ .exampleGrid>div{padding-block:11px}
  .exampleHead>div{padding-block:9px}
  .introNote{margin-top:10px}
 }

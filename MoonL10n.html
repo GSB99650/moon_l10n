@@ -486,11 +486,11 @@ mark.old{background:#ffe0e5;color:#a52946}
 #introTools,#introTools small,.exampleHead>div,#exampleScore{display:flex;align-items:center;gap:8px}
 #introTools small{color:#50627a;margin-right:18px;font-size:13px}
 #introTools small .icon{color:#129878}
-#enterWork{padding:10px 17px;font-size:14px;gap:10px}
+#enterWork{padding:9px 15px;font-size:14px;gap:9px;color:var(--accent);border-color:#d8d0fa}
 #intro{padding:26px 0}
 #story{position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;border-radius:18px;background:linear-gradient(100deg,#efedff,#e9e6ff);box-shadow:inset 0 0 0 1px #e5e2f9}
-#story #sky{height:100%;right:-15px;z-index:-1;mask-image:linear-gradient(90deg,transparent 4%,black 43%)}
-.storyLead{padding:28px 3.2% 31px}
+#story #sky{height:100%;max-height:210px;right:-25px;top:auto;z-index:-1;mask-image:linear-gradient(90deg,transparent 4%,black 43%)}
+.storyLead{padding:23px 3.2% 25px}
 .eyebrow{font-size:14px;font-weight:650;color:#6046c9;letter-spacing:.3px}
 #introTitle{font-size:clamp(23px,2.45vw,33px);font-weight:720;letter-spacing:-.5px;color:#201e42;margin:7px 0 8px}
 #introTitle em{font-style:normal;color:#6441e4;white-space:nowrap}
@@ -509,7 +509,7 @@ mark.old{background:#ffe0e5;color:#a52946}
 .exampleHead>div:last-child{background:#effaf5;color:#067558}
 .exampleHead .icon{width:18px;height:18px}
 .exampleCell strong{font-size:18px;font-weight:600;line-height:1.6;overflow-wrap:anywhere}
-.exampleCell small{display:block;margin-top:3px;color:#737890;font-size:13px}
+.exampleCell small{display:block;margin-top:3px;color:#636980;font-size:13px}
 .exampleCell:nth-child(2) small{color:#b33953}
 .exampleCell:last-child small{color:#127356}
 .exampleCell mark{padding:1px 3px}
@@ -525,13 +525,13 @@ mark.old{background:#ffe0e5;color:#a52946}
 #expandExample[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
 .introNote{text-align:center;font-size:13px;color:#656c88;margin:15px 8px 0}
 @media(max-width:1060px){
- #story #sky{height:88%;top:auto;right:-44px;mask-image:linear-gradient(90deg,transparent 18%,black 46%)}
+ #story #sky{height:78%;top:auto;right:-44px;mask-image:linear-gradient(90deg,transparent 18%,black 46%)}
  .storyLead p{font-size:14px;max-width:445px}
  .exampleGrid>div,.introHeading,.introBottom{padding-inline:20px}
  .exampleCell strong{font-size:16px}
 }
 @media(max-width:900px){
- #story #sky{height:68%;right:-34px}
+ #story #sky{height:60%;right:-34px}
  .storyLead p{max-width:370px}
  .exampleGrid>div{padding-inline:15px}
  #backExample .icon{display:none}
@@ -577,20 +577,126 @@ mark.old{background:#ffe0e5;color:#a52946}
 }
 @media(min-width:731px) and (max-height:800px){
  #intro{padding:16px 0}
- .storyLead{padding-block:20px}
+ .storyLead{padding-block:16px}
+ #introTitle{margin:3px 0 4px}
  #comparison{margin-top:16px}
  .introHeading,.introBottom{padding-block:11px}
- .exampleGrid>div{padding-block:12px}
+ .exampleGrid>div{padding-block:11px}
  .exampleHead>div{padding-block:9px}
  .introNote{margin-top:10px}
+}
+
+/* Keep the release identifiable even on a narrow display. */
+.showcase .ver{display:inline-block;color:#644eb7}
+@media(max-width:370px){
+ .showcase .bar{gap:4px}
+ .showcase .brand{gap:4px;font-size:16px}
+ .showcase .brand svg{width:24px}
+ .showcase .ver{font-size:10px;padding-inline:3px}
+}
+.startDemo{display:flex;align-items:center;gap:14px;margin-top:18px}
+#playDemo{padding:11px 21px;gap:8px;font-size:15px;border-radius:10px;box-shadow:0 4px 10px #4425bc26}
+.startDemo span{font-size:13px;color:#5b5a80}
+#exampleSource{background:white;color:#534c78;border-color:#e0e0ed}
+#demoDialog{padding:0;max-width:min(720px,94vw);border-radius:20px;max-height:94dvh;overscroll-behavior:contain}
+#demoDialog::backdrop{background:#19163485;backdrop-filter:blur(4px)}
+body:has(#demoDialog[open]){overflow:hidden}
+.demoBar{padding:16px 25px 8px;background:#f7f6ff}
+#demoTitle{display:flex;gap:9px;align-items:center;font-size:16px}
+#demoTitle .icon{color:var(--accent);width:20px;height:20px}
+#exitDemo{width:32px;height:32px;border-radius:50%}
+#demoSteps{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;margin:0;padding:8px 28px 16px;gap:6px;background:#f7f6ff}
+#demoSteps li{position:relative;font-size:13px;color:#696783;text-align:center}
+#demoSteps li::before{content:'';display:block;height:4px;background:#e1dff2;margin-bottom:7px;border-radius:8px}
+#demoSteps [aria-current]{color:#5936de;font-weight:700}
+#demoSteps [aria-current]::before{background:var(--accent)}
+#demoSteps li.completed::before{background:#27ac8b}
+#demoPosition{margin-left:auto;color:#6556a6;font-size:13px;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+ #demoSteps [aria-current]:not(.completed)::before{background:#ded9fb}
+ #demoSteps [aria-current]:not(.completed)::after{content:'';position:absolute;inset:0 0 auto;height:4px;border-radius:8px;background:var(--accent);transform-origin:left;animation:elapsed var(--step-time) linear forwards paused}
+ #demoDialog.running #demoSteps [aria-current]:not(.completed)::after{animation-play-state:running}
+ @keyframes elapsed{from{transform:scaleX(.03)}to{transform:scaleX(1)}}
+}
+#demoFrame{padding:24px 28px;min-height:370px}
+.demoHeading{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.demoHeading h3{margin:0;font-size:23px;line-height:1.4}
+.demoHeading b{color:#087659;background:#e3f8ef;padding:4px 10px;border-radius:7px;font-size:13px}
+#demoFrame p{font-size:15px;color:#525773;margin:9px 0 20px;min-height:3.2em}
+.demoData{border:1px solid #e3e4f0;border-radius:12px;overflow:hidden}
+.demoLine,.demoLabels{display:grid;grid-template-columns:1fr 1fr 110px;align-items:center;gap:12px;padding:0 18px}
+.demoLabels{background:#f6f7fc;font-weight:600;color:#555d7b;font-size:13px;height:38px}
+.demoLine{min-height:84px;border-top:1px solid #e8eaf2}
+.demoLine strong{font-weight:550;font-size:18px;overflow-wrap:anywhere}
+.demoLine span{justify-self:start;font-size:12px;color:#9c5604;background:#fff3dd;border-radius:6px;padding:3px 9px}
+[data-step="0"] .demoLine span{background:#ffebef;color:#b33150}
+.demoLine span.resolved,.demoLine strong:nth-child(2) mark.new{background:#d8f7e9;color:#076a53}
+[data-step="4"] .demoLine{min-height:42px}
+[data-step="4"] .demoLine strong{font-size:15px}
+[data-step="4"] .demoHeading h3{color:#077157}
+.demoControl{display:flex;align-items:center;justify-content:center;gap:12px;padding:15px 20px 20px;border-top:1px solid var(--border)}
+.demoControl button{min-width:96px;padding:10px 14px;font-size:14px}
+#pauseDemo{min-width:120px}
+@media(prefers-reduced-motion:no-preference){
+ #demoDialog[open] .demoData{animation:reveal .25s ease-out}
+ @keyframes reveal{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media(min-width:731px) and (max-height:800px){
+ .startDemo{margin-top:12px}
+ #playDemo{padding:9px 19px}
+ .showcase .bar{min-height:58px}
+ #story #sky{max-height:188px}
+}
+@media(max-width:730px){
+ .startDemo{margin-top:13px;gap:10px}
+ #playDemo{flex:none;font-size:14px;padding:9px 14px}
+ .startDemo span{font-size:12px}
+ #demoDialog{border-radius:14px}
+ .demoBar{padding:12px 16px 6px}
+ #demoSteps{padding:6px 12px 12px;gap:3px}
+ #demoSteps li{font-size:11px}
+ #demoFrame{padding:18px 14px;min-height:362px}
+ .demoHeading h3{font-size:18px}
+ #demoFrame p{font-size:14px;margin:7px 0 12px}
+ .demoLine,.demoLabels{grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px}
+ .demoLabels span:last-child{display:none}
+ .demoLine strong,[data-step="4"] .demoLine strong{font-size:14px}
+ .demoLine span{grid-column:1/-1;font-size:11px;padding:1px 6px}
+ .demoControl{gap:8px;padding:12px;position:sticky;bottom:0;background:white}
+ .demoControl button,#pauseDemo{min-width:0;flex:1;padding:10px 4px;font-size:13px}
+}
+@media(max-width:730px){
+ #demoPosition{font-size:12px}
+ #demoFrame[data-step="4"] .demoLine,#demoFrame[data-step="4"] .demoLabels{grid-template-columns:1fr 1fr 70px;padding:5px 8px}
+ #demoFrame[data-step="4"] .demoLine span{grid-column:auto;padding:2px 4px}
+ #demoFrame[data-step="4"] .demoLabels span:last-child{display:block}
+}
+@media(max-height:640px){
+ #demoFrame{min-height:0;padding-block:10px}
+ #demoFrame p{margin:5px 0 9px;min-height:0}
+ .demoBar{padding-block:6px 2px}
+ #demoSteps{padding-block:6px 8px}
+ .demoControl{padding-block:8px}
+ .demoLine{min-height:62px}
+}
+@media(max-width:370px){
+ #demoTitle{font-size:14px}
+ #demoTitle .icon{display:none}
+ .demoBar{padding-inline:12px;gap:4px}
+ #demoFrame[data-step="4"] .demoLine strong{font-size:12px}
+ #demoFrame[data-step="4"] .demoLine span{white-space:nowrap}
+ #demoFrame .demoHeading h3{font-size:16px}
+ .demoHeading b{font-size:12px;padding:3px 5px}
+
+ .startDemo span{font-size:11px;max-width:10em}
 }
 </style>
 </head>
 <body class="showcase">
 <header><div class="bar">
-<div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><defs><linearGradient id="crescent" x2=".9" y2="1"><stop stop-color="#9876ff"/><stop offset="1" stop-color="#5433e5"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#crescent)"/><path fill="white" d="M19 6a14 14 0 1 0 15 16A12 12 0 0 1 19 6"/><path fill="#fdfbff" d="m28 5 1.8 5L35 12l-5.2 1.8L28 19l-2-5.2L21 12l5-2z"/></svg>MoonL10n<span class="ver">v0.8.2</span></div>
+<div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><defs><linearGradient id="crescent" x2=".9" y2="1"><stop stop-color="#9876ff"/><stop offset="1" stop-color="#5433e5"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#crescent)"/><path fill="white" d="M19 6a14 14 0 1 0 15 16A12 12 0 0 1 19 6"/><path fill="#fdfbff" d="m28 5 1.8 5L35 12l-5.2 1.8L28 19l-2-5.2L21 12l5-2z"/></svg>MoonL10n<span class="ver">v0.8.3</span></div>
 <div id="introTools"><small><i data-icon="safe"></i>离线运行</small>
-<button id="enterWork" class="primary">进入工作台<i data-icon="arrow"></i></button></div>
+<button id="enterWork">进入工作台<i data-icon="arrow"></i></button></div>
 <div class="pages" role="navigation" aria-label="工作区">
 <button id="homeMode"><i data-icon="overview"></i>质量概览</button>
 <button id="tableMode"><i data-icon="list"></i>译文清单</button>
@@ -604,7 +710,9 @@ mark.old{background:#ffe0e5;color:#a52946}
 <div id="story">
 <div class="storyLead"><div class="eyebrow">MoonBit · 多语言 JSON 翻译检查</div>
 <h1 id="introTitle">试用期改成 <em>30 天</em>，译文还写着 <em>7 天</em>？</h1>
-<p>MoonL10n 对比新旧原文和译文，找出过期翻译、变量错误和漏译。</p></div>
+<p>MoonL10n 对比新旧原文和译文，找出过期翻译、变量错误和漏译。</p>
+<div class="startDemo"><button class="primary" id="playDemo" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><path fill="currentColor" d="M4 3.8Q4 2 6 3l11 6q2 1 0 2L6 17q-2 1-2-.8Z"/></svg>一键演示</button>
+<span>约 16 秒 · 自动播放，可暂停</span></div></div>
 </div>
 <section class="panel" id="comparison" aria-labelledby="compareTitle">
 <div class="row introHeading"><h2 id="compareTitle">电商应用 · 中英对照示例</h2>
@@ -618,8 +726,17 @@ mark.old{background:#ffe0e5;color:#a52946}
 <div class="row introBottom"><div id="exampleScore"></div>
 <button id="expandExample" aria-controls="examples" aria-expanded="false"></button></div>
 </section>
-<p class="introNote">内置示例由 MoonBit 实时检查。数字需人工确认，缺失的译文需手动补充。</p>
+<p class="introNote">示例中，变量名可自动修复，数字需确认，漏译需手动补充。</p>
 </section>
+<dialog id="demoDialog" aria-labelledby="demoTitle">
+  <div class="row demoBar"><h2 id="demoTitle"><i data-icon="wand"></i>翻译检查与修复</h2>
+    <span id="demoPosition"></span><button class="close" id="exitDemo" aria-label="关闭演示">×</button></div>
+  <ol id="demoSteps" aria-label="演示进度"><li>检查</li><li>预览</li><li>自动修复</li><li>数字确认</li><li>复查</li></ol>
+  <div id="demoFrame" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="demoControl"><button id="prevDemo">上一步</button>
+    <button class="primary" id="pauseDemo" autofocus>暂停</button>
+    <button id="nextDemo">下一步</button></div>
+</dialog>
 <main hidden>
 <section id="banner" aria-label="导入多语言文件">
 <div id="sky" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 204" fill="none">
@@ -17114,10 +17231,21 @@ function commitTranslation(next,title) {
   }
   setTranslation(next,title)
 }
-function repairPlan(issues) {
+function repairPlan(issues,original=docs[1]) {
   const candidates=issues.filter(i=>['placeholder','stale'].includes(i.code)).map(
     ({path,code,range:[start,end],source:src,target:before,actual:prior})=>({path,code,start,end,src,before,prior}))
-  return JSON.parse(engine.plan(docs[1],JSON.stringify(candidates)))
+  return JSON.parse(engine.plan(original,JSON.stringify(candidates)))
+}
+// Apply only the selected ranges from the plan for this exact snapshot.
+function applyEdits(original,chosen) {
+  const parts=[]
+  let cursor=0
+  for (const e of chosen) {
+    parts.push(original.slice(cursor,e.start),JSON.stringify(e.after))
+    cursor=e.end
+  }
+  parts.push(original.slice(cursor))
+  return parts.join('')
 }
 function setTranslation(text,title) {
   modified.add(1)
@@ -17180,14 +17308,7 @@ function previewRepairs() {
       apply.disabled=true
       return
     }
-    const parts=[]
-    let cursor=0
-    for (const e of chosen) {
-      parts.push(original.slice(cursor,e.start),JSON.stringify(e.after))
-      cursor=e.end
-    }
-    parts.push(original.slice(cursor))
-    const next=parts.join('')
+    const next=applyEdits(original,chosen)
     const verified=JSON.parse(engine.check(docs[0],next))
     const selected=new Set(chosen.map(e=>e.path))
     if (verified.error || verified.issues.some(i=>selected.has(i.path))) {
@@ -17746,6 +17867,167 @@ function bindProject(){
   }
 }
 
+// Replay the same immutable plan on two independent snapshots so that
+// stepping backwards never requires undoing edits in a user's project.
+function bindWalkthrough({zh,fixed,check,lookup,source,original,corrected}){
+  const dialog=el('demoDialog'),frame=el('demoFrame')
+  const steps=[...el('demoSteps').children]
+  const pause=el('pauseDemo'),next=el('nextDemo'),prev=el('prevDemo')
+  const seconds=4
+  let current=0,frames=[],timer,deadline,remaining,playing=false
+
+  function run(){
+    const before=check(zh)
+    const ranges=indexValues(zh)
+    const candidates=before.issues.map(i=>({...i,range:ranges.get(i.path),
+      source:source(i.path),target:original(i.path)}))
+    const plan=repairPlan(candidates,zh)
+    const safe=plan.filter(edit=>!edit.manual)
+    const number=plan.find(edit=>edit.manual)
+    // This confirmation belongs only to the published trial example.
+    // A changed number or field must never inherit the example's approval.
+    if(safe.length!==1||safe[0].path!=='/cart/items'||plan.length!==2||
+      number?.path!=='/account/trial'||number.before!=='免费试用 7 天'||
+      number.after!=='免费试用 30 天')throw Error('Example plan changed')
+    const automatic=applyEdits(zh,safe),confirmed=applyEdits(zh,plan)
+    const autoReport=check(automatic),confirmedReport=check(confirmed)
+    const finalReport=check(fixed)
+    const value=lookup(automatic),revised=lookup(confirmed)
+    const left=confirmedReport.issues
+    if(autoReport.issues.length!==before.issues.length-safe.length||
+      left.length!==before.issues.length-plan.length||
+      finalReport.issues.length||value(number.path)!==number.before||
+      plan.some(e=>revised(e.path)!==e.after||corrected(e.path)!==e.after)||
+      value(safe[0].path)!==safe[0].after)throw Error('Example verification failed')
+    const trial=number.path,items=safe[0].path
+    const changed=(a,b,newer)=>{
+      const text=node('strong','','')
+      spanText(text,a,b,newer)
+      return text
+    }
+    const change=(path,target)=>[changed(original(path),target(path),false),
+      changed(original(path),target(path),true)]
+    const planned=path=>plan.find(e=>e.path===path).after
+    const manual=left.map(i=>({
+      missing:'补译',empty:'填写空白',type:'修正类型',extra:'删除多余项'
+    })[i.code])
+    return [
+      {title:'发现 '+before.issues.length+' 个问题',
+        note:'对比新旧版本后发现 '+before.errors+' 个错误、'+before.warnings+' 个提醒。先看试用天数和商品数量这两处。',
+        labels:['英文原文','当前译文'],rows:[
+          [changed(before.issues.find(i=>i.path===trial).actual,source(trial),true),changed(original(trial),planned(trial),false),'译文过期'],
+          [source(items),changed(original(items),planned(items),false),'变量不符']]},
+      {title:'生成 '+plan.length+' 条修复建议',
+        note:'变量名可以按原文修正。试用天数影响用户权益，需先核对再改。',
+        labels:['当前译文','修复建议'],rows:[
+          [...change(trial,planned),'需确认'],[...change(items,planned),'可自动修复']]},
+      {title:'变量名已自动修复',
+        note:'将 total 改成了原文中的 count。试用天数尚未确认，仍保留 7 天。',
+        labels:['修复前','修复后'],rows:[
+          [original(trial),value(trial),'待确认'],[...change(items,value),'已修复']],
+        counts:[before,autoReport]},
+      {title:'试用期已更新',
+        note:'示例已预先确认试用期为 30 天。检查自己的文件时，需要手动勾选数字修改。',
+        labels:['修复前','修复后'],rows:[
+          [...change(trial,revised),'已确认'],[...change(items,revised),'已修复']],
+        counts:[autoReport,confirmedReport]},
+      {title:'示例复查通过',
+        note:'自动修复 1 项，确认后修复 1 项。其余 '+left.length+' 项使用预先准备的人工处理示例。',
+        labels:['剩余问题','人工处理示例'],rows:left.map((issue,i)=>[
+          issue.code==='extra'?original(issue.path):source(issue.path),
+          corrected(issue.path)??'已移除',manual[i]]),
+        counts:[before,finalReport]}
+    ]
+  }
+
+  function render(){
+    const f=frames[current],last=current===frames.length-1
+    steps.forEach((s,i)=>{
+      s.classList.toggle('completed',i<current||last)
+      if(current===i)s.setAttribute('aria-current','step')
+      else s.removeAttribute('aria-current')
+    })
+    dialog.style.setProperty('--step-time',seconds+'s')
+    const heading=node('div','demoHeading','')
+    heading.append(node('h3','',f.title))
+    if(f.counts)heading.append(node('b','',f.counts[0].issues.length+' → '+f.counts[1].issues.length+' 个问题'))
+    const table=node('div','demoData','')
+    const labels=node('div','demoLabels','')
+    for(const t of [...f.labels,'处理状态'])labels.append(node('span','',t))
+    table.append(labels)
+    for(const [a,b,status] of f.rows){
+      const line=node('div','demoLine','')
+      const cell=x=>typeof x==='string'?node('strong','',x):x
+      const ok=last||status==='已确认'||status==='已修复'
+      line.append(cell(a),cell(b),node('span',ok?'resolved':'',status))
+      table.append(line)
+    }
+    frame.dataset.step=current
+    frame.replaceChildren(heading,node('p','',f.note),table)
+    prev.disabled=current===0
+    next.textContent=last?'完成':'下一步'
+    pause.textContent=last?'重新演示':playing?'暂停':'继续'
+    dialog.scrollTop=0
+    updatePosition()
+  }
+
+  function updatePosition(){
+    const state=current===frames.length-1?'已完成':playing?'自动播放':'已暂停'
+    el('demoPosition').textContent=state+' · '+(current+1)+' / '+frames.length
+  }
+  function schedule(){
+    dialog.classList.toggle('running',playing)
+    clearTimeout(timer)
+    if(!playing)return
+    deadline=performance.now()+remaining
+    timer=setTimeout(()=>show(current+1,true),remaining)
+  }
+  function show(i,play){
+    current=i
+    playing=play&&i<frames.length-1
+    remaining=seconds*1000
+    render()
+    schedule()
+  }
+  function stop(){
+    playing=false
+    dialog.classList.remove('running')
+    clearTimeout(timer)
+  }
+  function hold(){
+    if(!playing)return
+    remaining=Math.max(0,deadline-performance.now())
+    stop()
+    pause.textContent='继续'
+    updatePosition()
+  }
+  pause.onclick=()=>{
+    if(current===frames.length-1)show(0,true)
+    else if(playing)hold()
+    else{
+      playing=true
+      pause.textContent='暂停'
+      updatePosition()
+      schedule()
+    }
+  }
+  next.onclick=()=>current===frames.length-1?dialog.close():show(current+1,playing)
+  prev.onclick=()=>show(current-1,false)
+  el('exitDemo').onclick=()=>dialog.close()
+  dialog.onclose=()=>{if(!dialog.open)stop()}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hold()})
+  el('playDemo').onclick=()=>{
+    try{
+      frames=run()
+      show(0,true)
+      dialog.showModal()
+    }catch{
+      stop()
+      alert('内置示例未通过复查，演示已停止。请重新下载完整的离线文件。')
+    }
+  }
+}
+
 // The walkthrough always uses the bundled examples, even after importing a
 // private project. Read the two check results without modifying the editor.
 function bindShowcase(){
@@ -17804,6 +18086,7 @@ function bindShowcase(){
   }
   expand(false)
   toggle.onclick=()=>expand(toggle.getAttribute('aria-expanded')!=='true')
+  bindWalkthrough({zh,fixed,check,lookup,source,original,corrected})
   const work=document.querySelector('main')
   let savedScroll=0
   function switchPage(intro){

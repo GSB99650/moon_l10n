@@ -20,10 +20,21 @@ function commitTranslation(next,title) {
   }
   setTranslation(next,title)
 }
-function repairPlan(issues) {
+function repairPlan(issues,original=docs[1]) {
   const candidates=issues.filter(i=>['placeholder','stale'].includes(i.code)).map(
     ({path,code,range:[start,end],source:src,target:before,actual:prior})=>({path,code,start,end,src,before,prior}))
-  return JSON.parse(engine.plan(docs[1],JSON.stringify(candidates)))
+  return JSON.parse(engine.plan(original,JSON.stringify(candidates)))
+}
+// Apply only the selected ranges from the plan for this exact snapshot.
+function applyEdits(original,chosen) {
+  const parts=[]
+  let cursor=0
+  for (const e of chosen) {
+    parts.push(original.slice(cursor,e.start),JSON.stringify(e.after))
+    cursor=e.end
+  }
+  parts.push(original.slice(cursor))
+  return parts.join('')
 }
 function setTranslation(text,title) {
   modified.add(1)
@@ -86,14 +97,7 @@ function previewRepairs() {
       apply.disabled=true
       return
     }
-    const parts=[]
-    let cursor=0
-    for (const e of chosen) {
-      parts.push(original.slice(cursor,e.start),JSON.stringify(e.after))
-      cursor=e.end
-    }
-    parts.push(original.slice(cursor))
-    const next=parts.join('')
+    const next=applyEdits(original,chosen)
     const verified=JSON.parse(engine.check(docs[0],next))
     const selected=new Set(chosen.map(e=>e.path))
     if (verified.error || verified.issues.some(i=>selected.has(i.path))) {

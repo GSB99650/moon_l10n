@@ -11,7 +11,7 @@
 <header><div class="bar">
 <div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><defs><linearGradient id="crescent" x2=".9" y2="1"><stop stop-color="#9876ff"/><stop offset="1" stop-color="#5433e5"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#crescent)"/><path fill="white" d="M19 6a14 14 0 1 0 15 16A12 12 0 0 1 19 6"/><path fill="#fdfbff" d="m28 5 1.8 5L35 12l-5.2 1.8L28 19l-2-5.2L21 12l5-2z"/></svg>MoonL10n<span class="ver">v{{VERSION}}</span></div>
 <div id="introTools"><small><i data-icon="safe"></i>离线运行</small>
-<button id="enterWork" class="primary">进入工作台<i data-icon="arrow"></i></button></div>
+<button id="enterWork">进入工作台<i data-icon="arrow"></i></button></div>
 <div class="pages" role="navigation" aria-label="工作区">
 <button id="homeMode"><i data-icon="overview"></i>质量概览</button>
 <button id="tableMode"><i data-icon="list"></i>译文清单</button>
@@ -25,7 +25,9 @@
 <div id="story">
 <div class="storyLead"><div class="eyebrow">MoonBit · 多语言 JSON 翻译检查</div>
 <h1 id="introTitle">试用期改成 <em>30 天</em>，译文还写着 <em>7 天</em>？</h1>
-<p>MoonL10n 对比新旧原文和译文，找出过期翻译、变量错误和漏译。</p></div>
+<p>MoonL10n 对比新旧原文和译文，找出过期翻译、变量错误和漏译。</p>
+<div class="startDemo"><button class="primary" id="playDemo" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><path fill="currentColor" d="M4 3.8Q4 2 6 3l11 6q2 1 0 2L6 17q-2 1-2-.8Z"/></svg>一键演示</button>
+<span>约 16 秒 · 自动播放，可暂停</span></div></div>
 </div>
 <section class="panel" id="comparison" aria-labelledby="compareTitle">
 <div class="row introHeading"><h2 id="compareTitle">电商应用 · 中英对照示例</h2>
@@ -39,8 +41,17 @@
 <div class="row introBottom"><div id="exampleScore"></div>
 <button id="expandExample" aria-controls="examples" aria-expanded="false"></button></div>
 </section>
-<p class="introNote">内置示例由 MoonBit 实时检查。数字需人工确认，缺失的译文需手动补充。</p>
+<p class="introNote">示例中，变量名可自动修复，数字需确认，漏译需手动补充。</p>
 </section>
+<dialog id="demoDialog" aria-labelledby="demoTitle">
+  <div class="row demoBar"><h2 id="demoTitle"><i data-icon="wand"></i>翻译检查与修复</h2>
+    <span id="demoPosition"></span><button class="close" id="exitDemo" aria-label="关闭演示">×</button></div>
+  <ol id="demoSteps" aria-label="演示进度"><li>检查</li><li>预览</li><li>自动修复</li><li>数字确认</li><li>复查</li></ol>
+  <div id="demoFrame" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="demoControl"><button id="prevDemo">上一步</button>
+    <button class="primary" id="pauseDemo" autofocus>暂停</button>
+    <button id="nextDemo">下一步</button></div>
+</dialog>
 <main hidden>
 <section id="banner" aria-label="导入多语言文件">
 <div id="sky" aria-hidden="true"><!--SKY--></div>

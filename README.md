@@ -1,12 +1,16 @@
 # MoonL10n · 多语言 JSON 翻译检查
 
-**试用期从 7 天改成了 30 天，中文页面还在承诺 7 天。** MoonL10n 用 MoonBit 对比新旧原文和译文，在发布前找出过期文案、变量名错误和漏译。
+**试用期改成了 30 天，中文页面却还写着 7 天。** MoonL10n 用 MoonBit 对比新旧原文和译文，在发布前发现过期文案、变量名错误和漏译。
 
-**[下载并打开 MoonL10n.html](https://github.com/GSB99650/moon_l10n/releases/latest/download/MoonL10n.html)**　或在 GitHub 选择 **Code → Download ZIP**，解压后双击根目录的 `MoonL10n.html`。无需安装、联网或准备文件。
+**[下载离线演示 v0.8.3](https://github.com/GSB99650/moon_l10n/releases/download/v0.8.3/MoonL10n.html)** → 用浏览器打开 → 点击首页 **一键演示**。约 16 秒自动播完，无需安装、联网或导入文件。
 
-![试用期、商品数量和支付按钮的英文原文、修复前译文与修复后译文](docs/first-look.png)
+也可以选择 **Code → Download ZIP**，解压后双击根目录的 `MoonL10n.html`。左上角显示版本号。
 
-首屏直接展示三组对照，点 **展开其余 3 项** 可查看全部问题。工具在本地分别检查[原始译文](examples/zh.json)和[已修正示例](examples/zh.fixed.json)。修复后示例包含手动补译，检查通过表示符合当前规则。
+![MoonL10n 一键演示入口与试用天数、商品数量、支付按钮的中英对照](docs/first-look.png)
+
+**演示里发生了什么？** 工具在本地检查[中文示例](examples/zh.json)，发现 6 个问题。修复商品数量变量后剩 5 项，按示例预先确认的试用天数更新后剩 4 项。最后用包含手动补译和字段整理的[修正样例](examples/zh.fixed.json)复查，剩余 0 项。检查通过只代表符合当前规则。
+
+演示可以暂停、回看和重播。切换到其他标签页时自动暂停。点 **查看完整原文** 可对照两版英文 JSON。
 
 ## 体验完整工作台
 
@@ -57,7 +61,7 @@ node dist/cli.mjs diff examples/release.json --html > quality.html
 
 ## 安装 SDK
 
-GitHub 0.8.2 的离线工作台独立运行。下方安装示例使用已验证的 Mooncakes 0.7.0。新增的 `revision_span` 和 `export_report(..., "task_csv")` 需使用 0.8.0 或更新版本的源码。
+GitHub 0.8.3 的离线工作台独立运行。下方安装示例使用已验证的 Mooncakes 0.7.0。新增的 `revision_span` 和 `export_report(..., "task_csv")` 需使用 0.8.0 或更新版本的源码。
 
 在消费工程中执行 `moon add GSB99650/moon_l10n@0.7.0`，在 moon.pkg 的 import 块中加入 `"GSB99650/moon_l10n" @l10n`。源码仓库保留原有本地模块路径，注册表目录由 [stage.py](tools/stage.py) 从相同提交生成。两者调用方式一致。
 
