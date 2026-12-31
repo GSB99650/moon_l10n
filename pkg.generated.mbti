@@ -16,6 +16,18 @@ pub fn check_many_json(String, Array[String]) -> String
 
 pub fn compare_json(String, String, String, String) -> String
 
+pub fn diff_catalogs(@json.Json, @json.Json, syntax? : Syntax) -> Changes
+
+pub fn diff_json(String) -> String
+
+pub fn export_report(String, String) -> String
+
+pub fn inspect_message(String, String, locale~ : String, path? : String) -> Diagnostic?
+
+pub fn parse_message(String) -> Array[MessageNode] raise MessageError
+
+pub fn plan_json(String, String) -> String
+
 pub fn prepare(@json.Json) -> Catalog
 
 pub fn repair_placeholder(String, String) -> String?
@@ -30,7 +42,13 @@ pub fn suggest_number(String, String, previous~ : (String, String)) -> String?
 
 pub fn tokens(String) -> Array[String]
 
+pub fn tokens_for(String, Syntax) -> Array[String]
+
 // Errors
+pub(all) suberror MessageError {
+  InvalidMessage(Int32, String, String)
+}
+
 pub(all) suberror ReviewError {
   BadDecision(String)
 }
@@ -43,8 +61,28 @@ pub(all) struct BatchReport {
   reports : Array[Report]
 }
 
+pub(all) struct Branch {
+  key : String
+  nodes : Array[MessageNode]
+  position : Int32
+}
+
 type Catalog
 pub fn Catalog::audit(Self, @json.Json, previous? : (@json.Json, @json.Json)) -> Report
+
+#derive(@json.ToJson)
+pub(all) struct Change {
+  path : String
+  kind : String
+  before : String
+  after : String
+}
+
+#derive(@json.ToJson)
+pub(all) struct Changes {
+  changes : Array[Change]
+  candidates : Array[MoveHint]
+}
 
 #derive(Eq, @json.FromJson, @json.ToJson)
 pub(all) struct Decision {
@@ -56,11 +94,71 @@ pub(all) struct Decision {
 }
 
 #derive(Eq, @json.ToJson)
+pub(all) struct Diagnostic {
+  file : String
+  path : String
+  code : String
+  severity : String
+  position : Int32
+  reason : String
+  suggestion : String
+}
+
+#derive(@json.ToJson)
+pub(all) struct Edit {
+  path : String
+  src : String
+  before : String
+  after : String
+  start : Int32
+  end : Int32
+  manual : Bool
+}
+
+#derive(Eq, @json.ToJson)
 pub(all) struct Finding {
   code : String
   path : String
   expected : String
   actual : String
+}
+
+pub(all) enum MessageNode {
+  Text(Int32, Int32)
+  Pound(Int32)
+  Argument(String, String, Array[Branch], Int32)
+}
+
+#derive(@json.ToJson)
+pub(all) struct MoveHint {
+  from : String
+  to : String
+  confidence : Int32
+  evidence : String
+}
+
+#derive(@json.ToJson)
+pub(all) struct Quality {
+  locale : String
+  pending : Int32
+  review : Int32
+  complete : Int32
+  invalid : Int32
+  counts : Map[String, Int32]
+  diagnostics : Array[Diagnostic]
+  blocked : Array[String]
+}
+
+#derive(@json.ToJson)
+pub(all) struct ReleaseReport {
+  version : Int32
+  errors : Int32
+  warnings : Int32
+  changes : Array[Change]
+  candidates : Array[MoveHint]
+  locales : Array[Quality]
+  tasks : Array[Task]
+  blocked : Bool
 }
 
 #derive(@json.ToJson)
@@ -77,6 +175,24 @@ pub(all) struct ReviewReport {
   issues : Array[Finding]
   applied : Array[Decision]
   unused : Array[Decision]
+}
+
+#derive(Eq)
+pub(all) enum Syntax {
+  Auto
+  Plain
+  Printf
+  Named
+  Icu
+}
+
+#derive(@json.ToJson)
+pub(all) struct Task {
+  locale : String
+  path : String
+  source : String
+  translation : String
+  status : String
 }
 
 // Type aliases

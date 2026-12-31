@@ -61,3 +61,21 @@ pub fn reusable_translation(
     "",
   )
 }
+
+///|
+#export_name("plan_json")
+pub fn plan_json(text : String, candidates : String) -> String {
+  @l10n.plan_json(text, candidates)
+}
+
+///|
+#export_name("diff_json")
+pub fn diff_json(text : String) -> String {
+  @l10n.diff_json(text)
+}
+
+///|
+#export_name("export_report")
+pub fn export_report(text : String, format : String) -> String {
+  @l10n.export_report(text, format)
+}

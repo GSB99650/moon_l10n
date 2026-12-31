@@ -28,7 +28,11 @@ try {
   const duplicate=file('dup','{"a":0,"\\u0061":1}')
   const price=file('price','{"cost":"%3$*1$.*2$f","list":["%*.*f %lld","%@"]}')
   const changed=file('changed','{"cost":"%3$*2$.*1$f","list":["%f %d","名称"]}')
+  const release='examples/release.json'
+  const prose=file('plain',JSON.stringify({source:{offer:'100%free'},mode:'plain',locales:[{locale:'zh',target:{offer:'完全免费'}}]}))
+  const policy=file('policy',JSON.stringify({source:{},policy:{critical:['/legal']},locales:[{locale:'zh',target:{}}]}))
   const cases=[
+    [1,'diff',release],[0,'diff',prose],[1,'diff',policy],[2,'diff',duplicate],
     [0,boundary,boundary], [2,deep,deep], [2,'--batch',en,zh,deep],
     [2,...rev,'--reviews',deep], [2,en,duplicate], [1,price,changed], [0,price,price],
     [0,en,ja], [1,en,zh], [1,en,zh,...prev], [0,en,'examples/zh.fixed.json',...prev,'--strict'],
@@ -41,6 +45,14 @@ try {
     const expected=run(process.execPath,['dist/cli.mjs',...args,'--json'],code)
     const actual=run('moonrun',['dist/moonl10n.wasm',...args],code)
     assert.deepEqual(actual,expected)
+  }
+  for(const flag of ['--html','--csv','--tasks']){
+    const reports=[[process.execPath,'dist/cli.mjs'],['moonrun','dist/moonl10n.wasm']].map(([exe,entry])=>{
+      const p=spawnSync(exe,[entry,'diff',release,flag],{encoding:'utf8'})
+      assert.equal(p.status,1)
+      return p.stdout.replaceAll('\r\n','\n').trim()
+    })
+    assert.equal(reports[0],reports[1])
   }
   const missing=run('moonrun',['dist/moonl10n.wasm',en,join(tmp,'missing.json')],2)
   assert.equal(missing.file,'target')

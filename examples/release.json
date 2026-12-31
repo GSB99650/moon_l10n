@@ -1,0 +1,33 @@
+{
+  "mode": "icu",
+  "source": {
+    "cta": "Try 30 days",
+    "profile": {"save": "Save settings"},
+    "cart": "{n, plural, one {# item} other {# items}}",
+    "hello": "Hello {name}",
+    "legal": "Terms"
+  },
+  "previousSource": {
+    "cta": "Try 7 days", "save": "Save settings",
+    "hello": "Hello {user}", "legal": "Terms"
+  },
+  "locales": [
+    {
+      "locale": "zh-CN",
+      "target": {
+        "cta": "试用 7 天", "profile": {"save": "保存设置"},
+        "cart": "{n, plural, other {# 件}}", "hello": "你好 {user}"
+      },
+      "previousTarget": {"cta": "试用 7 天", "hello": "你好 {user}"}
+    },
+    {
+      "locale": "fr",
+      "target": {
+        "cta": "Essai de 30 jours", "profile": {"save": "Enregistrer"},
+        "cart": "{n, plural, one {# article} other {# articles}}",
+        "hello": "Bonjour {name}", "legal": "Conditions"
+      }
+    }
+  ],
+  "policy": {"critical": ["/legal"], "maxStale": 0, "noNewPlaceholders": true}
+}

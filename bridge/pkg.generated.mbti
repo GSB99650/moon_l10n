@@ -8,6 +8,12 @@ pub fn check_many_json(String, FixedArray[String]) -> String
 
 pub fn compare_json(String, String, String, String) -> String
 
+pub fn diff_json(String) -> String
+
+pub fn export_report(String, String) -> String
+
+pub fn plan_json(String, String) -> String
+
 pub fn repair_placeholder(String, String) -> String
 
 pub fn reusable_translation(String, FixedArray[String]) -> String

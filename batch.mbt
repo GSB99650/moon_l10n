@@ -36,10 +36,24 @@ pub fn check_many_json(src : String, targets : Array[String]) -> String {
     if targets.is_empty() {
       raise Invalid("targets", "Expected at least one target")
     }
+    if targets.length() > 32 {
+      raise Invalid("targets", "At most 32 targets")
+    }
+    let mut total = 0
+    let mut issues = 0
     let reports = []
     for i, text in targets {
       let target = read_catalog(text, "target[\{i}]")
-      reports.push(base.audit(target))
+      total += text.length()
+      if total > 33554432 {
+        raise Invalid("targets", "Target budget exceeded")
+      }
+      let r = base.audit(target)
+      issues += r.issues.length()
+      if issues > 200000 {
+        raise Invalid("targets", "Too many issues in batch")
+      }
+      reports.push(r)
     }
     @json.to_json(summarize(reports)).stringify()
   } catch {

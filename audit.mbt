@@ -63,6 +63,7 @@ priv struct WalkState {
   out : Array[Finding]
   cache : Catalog?
   reviews : ReviewIndex?
+  syntax : Syntax
 }
 
 ///|
@@ -151,9 +152,9 @@ fn walk(
       }
       let left = match state.cache {
         Some(c) => c.params.get_or_init(a, fn() { tokens(a) })
-        None => tokens(a)
+        None => tokens_for(a, state.syntax)
       }
-      let right = tokens(b)
+      let right = tokens_for(b, state.syntax)
       if left != right {
         out.push({
           code: "placeholder",
@@ -190,9 +191,10 @@ fn compare(
   previous : (Json, Json)?,
   cache : Catalog?,
   review~ : ReviewIndex? = None,
+  syntax~ : Syntax = Auto,
 ) -> Report {
   let issues = []
-  let state : WalkState = { out: issues, cache, reviews: review, }
+  let state : WalkState = { out: issues, cache, reviews: review, syntax, }
   match previous {
     Some((a, b)) => walk(src, dst, Some(a), Some(b), "", state)
     None => walk(src, dst, None, None, "", state)
@@ -244,7 +246,14 @@ fn within_depth(value : Json, budget : Int32) -> Bool {
 
 ///|
 fn read_catalog(text : String, side : String) -> Json raise InputError {
-  let value = @json.parse(text[:], reject_duplicate_keys=true) catch {
+  if text.length() > 16777216 {
+    raise Invalid(side, "Input exceeds 16 Mi UTF-16 units")
+  }
+  let value = @json.parse(
+    text[:],
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  ) catch {
     err => raise Invalid(side, err.to_string())
   }
   match value {
@@ -252,6 +261,7 @@ fn read_catalog(text : String, side : String) -> Json raise InputError {
       if !within_depth(value, 256) {
         raise Invalid(side, "JSON nesting exceeds 256 containers")
       }
+      measure(value, 0, { nodes: 0, units: 0, }, side)
       value
     }
     _ => raise Invalid(side, "Expected a JSON object")

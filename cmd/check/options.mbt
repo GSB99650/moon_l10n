@@ -81,7 +81,9 @@ fn exit_code(text : String, strict : Bool) -> Int32 {
     Object(fields) =>
       match (fields.get("errors"), fields.get("warnings")) {
         (Some(Number(errors, ..)), Some(Number(warnings, ..))) =>
-          if errors > 0 || (strict && warnings > 0) {
+          if fields.get("blocked") == Some(Json::boolean(true)) ||
+            errors > 0 ||
+            (strict && warnings > 0) {
             1
           } else {
             0
