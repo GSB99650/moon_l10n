@@ -1,5 +1,7 @@
 import {copyFileSync, readFileSync, mkdirSync, writeFileSync} from 'node:fs'
-const read = file => readFileSync(file,'utf8')
+// Normalize repository files before embedding JSON as escaped JS strings.
+// User imports are read separately and retain their original line endings.
+const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n')
 const bridge=read('_build/js/release/build/bridge/bridge.js')
 const map=bridge.match(/export\s*\{([^}]+)\}/)
 if (!map) throw Error('Expected ESM export block in bridge')
@@ -29,7 +31,7 @@ const body = [
 const license = read('LICENSE')+'\n'+read('THIRD_PARTY.md')+'\n'+read('LICENSE-core.txt')
 const html=read('web/index.html').replace('<!--SKY-->',()=>read('web/moon.svg')).replace('/*STYLE*/',()=>read('web/style.css')+'\n'+read('web/dashboard.css')+'\n'+read('web/showcase.css')).replace('{{VERSION}}',JSON.parse(read('package.json')).version).replace('/*APP*/',()=>body).replace('<!--LICENSE-->',()=>'<!--'+license.replaceAll('--','- -')+'-->')
 mkdirSync('dist',{recursive:true})
-writeFileSync('dist/MoonL10n.html',html.replaceAll('\r\n','\n'))
+writeFileSync('dist/MoonL10n.html',html)
 writeFileSync('dist/bridge.mjs',bridge)
 writeFileSync('dist/cli.mjs', read('cli.mjs').replace('./_build/js/release/build/bridge/bridge.js','./bridge.mjs'))
 copyFileSync('_build/wasm/release/build/cmd/check/check.wasm','dist/moonl10n.wasm')
