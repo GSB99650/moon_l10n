@@ -1,6 +1,6 @@
 # MoonL10n 0.8.3 复验清单
 
-在仓库根目录执行。前两节只需要 MoonBit 工具链。完整复验使用 Node.js 和 npm。测试基准环境见 [README](../README.md)。
+除离线体验和全新消费工程外，在仓库根目录执行。完整复验使用 Node.js 和 npm。测试基准环境见 [README](../README.md)。
 
 ## 离线体验
 
@@ -9,6 +9,30 @@
 首屏展示试用期、变量名、支付按钮三项差异。展开后应有 6 行。点击「查看完整原文」核对 `account.trial` 的值，再进入工作台查看原始译文。修改译文后返回「示例对照」再进入工作台，修改和撤销记录应保留。
 
 `npm run bundle` 从源码生成离线入口。`npm run verify` 核对根目录入口和新构建的页面、示例及许可，允许编译器生成的内部标识符变化。浏览器测试实际运行两个入口核对检查结果。
+
+## Mooncakes 0.8.3
+
+从一个没有本地路径覆盖、尚未安装本模块的目录开始。需要连接 Mooncakes。
+
+```sh
+moon view GSB99650/moon_l10n@0.8.3
+moon new --user verify --name consumer consumer
+cd consumer
+moon add GSB99650/moon_l10n@0.8.3
+```
+
+核对 `moon.mod` 中的版本。按 [README 的 SDK 示例](../README.md#安装-sdk) 填写 `moon.pkg` 和 `sdk_test.mbt`，随后运行以下命令。
+
+```sh
+moon check --deny-warn
+moon test --target wasm-gc
+moon test --target js
+moon test --target wasm
+```
+
+三项测试分别覆盖纯文本中的百分号、数字 7 到 30 的替换区间、仅导出缺失译文 `/pay` 的任务清单。测试使用注册表模块，不能用本地源码替代安装验证。
+
+核对文件时，请先在独立目录检出[发布记录](https://github.com/GSB99650/moon_l10n/releases/tag/v0.8.3)所列的 **Mooncakes 打包提交**，再运行 `python tools/stage.py verify <已安装模块的绝对路径>`。脚本比较所有非隐藏发行文件，按发布规则转换模块前缀。GitHub 标签早于此次文档同步，核对代码时可执行 `git diff --exit-code v0.8.3 HEAD -- . ':(exclude)*.md'`。GitHub 的旧标签中安装说明保留原始快照，请以本节和主分支 README 为准。
 
 ## 1. 运行核心库
 

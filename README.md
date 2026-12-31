@@ -61,9 +61,21 @@ node dist/cli.mjs diff examples/release.json --html > quality.html
 
 ## 安装 SDK
 
-GitHub 0.8.3 的离线工作台独立运行。下方安装示例使用已验证的 Mooncakes 0.7.0。新增的 `revision_span` 和 `export_report(..., "task_csv")` 需使用 0.8.0 或更新版本的源码。
+离线网页可独立使用。要在自己的 MoonBit 工程中调用检查引擎，请安装 [Mooncakes 上的 GSB99650/moon_l10n](https://mooncakes.io/docs/GSB99650/moon_l10n)。
 
-在消费工程中执行 `moon add GSB99650/moon_l10n@0.7.0`，在 moon.pkg 的 import 块中加入 `"GSB99650/moon_l10n" @l10n`。源码仓库保留原有本地模块路径，注册表目录由 [stage.py](tools/stage.py) 从相同提交生成。两者调用方式一致。
+```sh
+moon add GSB99650/moon_l10n@0.8.3
+```
+
+下方示例只在黑盒测试中调用 SDK。在消费工程根目录的 `moon.pkg` 加入测试专用导入，避免未使用的普通导入触发警告。若要在业务代码中使用，请把导入项放到普通 `import` 块中。
+
+```moonbit
+import {
+  "GSB99650/moon_l10n" @l10n,
+} for "test"
+```
+
+将下列测试保存为同目录下的 `sdk_test.mbt`，运行 `moon test`。三项分别验证跨语言检查、文本变更范围和译者待办导出。
 
 ```moonbit
 test "check release" {
@@ -71,9 +83,28 @@ test "check release" {
     #|{"mode":"plain","source":{"offer":"100%free"},"locales":[{"locale":"zh","target":{"offer":"完全免费"}}]}
   assert_true(@l10n.diff_json(manifest).contains("\"complete\":1"))
 }
+
+///|
+test "changed number" {
+  let span = @l10n.revision_span("免费试用 7 天", "免费试用 30 天")
+  assert_eq(span.removed, "7")
+  assert_eq(span.inserted, "30")
+}
+
+///|
+test "translator tasks" {
+  let manifest =
+    #|{"source":{"pay":"Pay now","done":"Done"},"locales":[{"locale":"zh","target":{"done":"完成"}}]}
+  let csv = @l10n.export_report(manifest, "task_csv")
+  assert_true(csv.contains("/pay"))
+  assert_true(csv.contains("Pay now"))
+  assert_false(csv.contains("/done"))
+}
 ```
 
-`diff_catalogs` 单独对比原文，`diff_json` 分析完整清单，`export_report` 提供 json、tasks、csv、html。原有调用见下方 SDK 示例。
+`diff_catalogs` 单独对比原文，`diff_json` 分析完整清单。`export_report` 支持 `json`、`tasks`、`task_csv`、`csv` 和 `html`。其中 `task_csv` 导出译者待办，`csv` 导出诊断。
+
+GitHub 源码沿用本地模块名 `moonl10n/moon_l10n`。对外发布时由 [stage.py](tools/stage.py) 转换为注册表命名空间 `GSB99650/moon_l10n`，公开 API 相同。详见[安装与发布核对](docs/verification.md#mooncakes-083)。
 
 ### 适用场景
 

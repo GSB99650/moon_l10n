@@ -25,7 +25,7 @@ policy.critical 是不得缺失、空译或错型的指针数组。noNewPlacehol
 
 本地命名空间 moonl10n/moon_l10n 保持兼容。注册表要求所有者为 GSB99650。用 Python 3 运行 `python tools/stage.py prepare NEW_DIR`，从 HEAD 导出非隐藏文件，仅将 moon.mod、moon.pkg 和生成接口中的模块前缀改为 GSB99650。这个目录应使用短路径，避免 Windows 解包校验路径过长。
 
-在新目录运行 `moon check --deny-warn`、`moon test` 和 `moon publish --dry-run`，在仓库运行 `python tools/stage.py verify PACKAGE.zip`。核对同一 SHA 的双平台 CI 成功后才进行实际发布。在全新工程安装指定版本，运行 README 中的 SDK 测试，并在仓库用 verify 比对安装目录。最后才在相同提交上创建标签和 Release。
+在新目录运行 `moon check --deny-warn`、`moon test` 和 `moon publish --dry-run`，在仓库运行 `python tools/stage.py verify PACKAGE.zip`。核对同一 SHA 的双平台 CI 成功后才进行实际发布。在全新工程安装指定版本，运行 README 中的 SDK 测试，并在仓库用 verify 比对安装目录。已存在的公开标签保留原提交。在补发相同版本时，须验证后续提交只更新文档，记录打包提交，并核对已发行的 HTML 及命令行文件。
 
 
 ## 0.8 离线工作台
