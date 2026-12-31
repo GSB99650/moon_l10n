@@ -2,6 +2,8 @@ MoonL10n 的检查规则、示例和界面采用 MIT 许可。编译产物包含
 [moonbitlang/core](https://github.com/moonbitlang/core) 的部分代码，采用 Apache License 2.0。
 标准库许可原文见 LICENSE-core.txt，以下保留其 NOTICE。
 
+独立验证工具在 tools/reference 中锁定 FormatJS ICU MessageFormat Parser 与其 skeleton parser（MIT）、sprintf-js（BSD-3-Clause）及 Playwright（Apache-2.0）。这些开发依赖不打入离线页面、命令行或 SDK。开发者安装依赖时可查各包内的许可文件。
+
 This product includes software developed at
 International Digital Economy Academy (https://www.idea.edu.cn/).
 

@@ -38,7 +38,21 @@ jobs:
           node tools/reference/node_modules/playwright/cli.js install chromium
           node tools/browser-test.cjs
           node tools/workspace-test.cjs
+          node tools/quality-test.cjs
         env:
           BROWSER_CHANNEL: chromium
+      - name: Validate registry namespace against the same commit
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'moon-release'
+          python tools/stage.py prepare $stage
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Push-Location $stage
+          moon check --deny-warn
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          moon test
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+          python tools/stage.py verify $stage
       - name: Check for generated interface drift
         run: git diff --exit-code -- "*.mbti"
