@@ -2,6 +2,8 @@
 // buffer, history, decisions and undo stacks. Source files are shared.
 let home=false, languages=[], selectedLanguage=0, dashboardResult=null
 const allIcons={
+  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
+  translate:'M3 5h12M9 2v3M12 5Q11 13 3 16M5 8q2 5 7 7M12 21l5-12 5 12M14 17h6',
   overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   list:'M9 5h12M9 12h12M9 19h12M3 5l1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2',
   code:'m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
@@ -109,6 +111,10 @@ function drawProject(){
   el('projectName').textContent=home?'翻译概览':inTable&&!offset?'译文清单':'JSON 编辑'
   el('samplePill').hidden=!demo
   el('sourceName').textContent=names[0]||'原文未命名'
+  el('viewSource').hidden=!home
+  el('viewSource').disabled=!docs[0]||!!imports[0]
+  el('sourceHeading').textContent=names[0]
+  el('targetHeading').textContent=names[1]
   const picker=el('localePicker')
   picker.replaceChildren(...languages.map((l,i)=>new Option(l.name||'当前译文',i)))
   picker.value=selectedLanguage
@@ -120,7 +126,7 @@ function drawProject(){
   if(!home)return
   const result=overviewData(),stats=[0,0,0,0],box=el('languages')
   el('tasksFile').disabled=!!result.error||!result.tasks.length
-  el('taskHint').textContent=result.error?'请先修正文件。':'点击问题查看 JSON 位置。多余字段不计入原文完成率。'
+  el('taskHint').textContent=result.error?'请先修正文件。':'点击文案定位到 JSON。多余字段不计入原文完成率。'
   box.replaceChildren()
   for(const [i,l] of languages.entries()){
     const tag=localeOf(l.name),q=result.locales?.[i]
@@ -156,7 +162,7 @@ function drawProject(){
     box.append(line)
   }
   const total=stats.reduce((a,b)=>a+b,0)
-  el('languagesHint').textContent=languages.length>1?'点击语言切换待办':'当前译文'
+  el('languagesHint').textContent=languages.length>1?'点击语言切换译文':'当前译文'
   el('amount').textContent=result.error?'未完成检查':languages.length+' 种语言 · '+total+' 条文案'
   el('percent').textContent=total?Math.floor(stats[0]*100/total)+'%':'—'
   const colors=['#7255ed','#41bcb0','#f6ae42','#f37b82']
@@ -177,6 +183,32 @@ function drawProject(){
   el('dial').style.background=total?'conic-gradient('+stops.join(',')+')':'#ebeef8'
   if(result.error)legend.replaceChildren(node('p','fail',result.error))
 }
+// Use the original buffer for downloads. Textareas normalize line endings.
+function bindSourcePreview(){
+  const modal=el('sourceDialog'),preview=el('sourcePreview')
+  const current=el('sourceNow'),previous=el('sourceOld')
+  function show(index){
+    const text=docs[index],name=names[index]
+    buttonState(current,index===0)
+    buttonState(previous,index===2)
+    el('previewName').textContent=name||'原文未命名'
+    preview.value=text
+    preview.scrollTop=preview.scrollLeft=0
+    el('downloadSource').onclick=()=>download(index?'source.old.json':'source.json',text)
+  }
+  el('viewSource').onclick=()=>{
+    previous.hidden=!docs[2]||!!imports[2]
+    show(0)
+    modal.showModal()
+  }
+  current.onclick=()=>show(0)
+  previous.onclick=()=>show(2)
+  el('closeSource').onclick=()=>modal.close()
+  modal.onclose=()=>{
+    preview.value=''
+    el('downloadSource').onclick=null
+  }
+}
 function showHome(){
   home=true
   inTable=false
@@ -189,12 +221,11 @@ function spanText(container,a,b,showNew){
   container.replaceChildren(diff.prefix,node('mark',showNew?'new':'old',showNew?diff.inserted:diff.removed),diff.suffix)
 }
 function drawTask(item){
-  const [title,why]=describe(item)
+  const passed=item.code==='ok'
+  const [title,why]=passed?['检查通过','符合当前检查规则']:describe(item)
   const row=node('div','task','')
-  const go=node('button','issue','')
-  go.onclick=()=>locate(item)
-  go.title=why+' · 查看 JSON'
-  const src=node('span','copy',item.source??'—')
+  const pair=node('div',passed?'pair':'pair issue','')
+  const src=node('span','copy',item.source??'原文无此字段')
   const dst=node('span','copy',item.target??'未添加')
   if(item.code==='empty'||item.code==='missing'){
     dst.classList.add('faint')
@@ -216,15 +247,32 @@ function drawTask(item){
       cell.replaceChildren(text.slice(0,at),node('mark',cell===src?'new':'old',token),text.slice(at+token.length))
     }
   }
-  go.append(node('span','tag '+item.code,title),node('code','',item.path),src,dst)
+  const source=node('button','sourceCell','')
+  source.disabled=item.source===null
+  source.title=source.disabled?'原文无此字段':'定位到原文 JSON'
+  source.onclick=()=>locate(item,0)
+  source.append(src,node('code','',item.path))
+  const target=node('button','targetCell','')
+  target.disabled=item.target===null
+  target.title=target.disabled?'译文无此字段':'定位到译文 JSON'
+  target.onclick=()=>locate(item,1)
+  target.append(dst)
+  pair.append(source,target)
+  const result=node('div','resultCell','')
+  const tag=node('button','tag '+(passed?'pass':item.code),title)
+  tag.title=why+' · 查看 JSON'
+  tag.onclick=()=>locate(item)
+  tag.setAttribute('aria-label',title+' '+item.path+'，定位 JSON')
+  result.append(tag)
   const controls=node('div','entryActions','')
   if(item.editable)controls.append(rowAction(item))
   else{
     const view=node('button','editEntry','定位')
-    view.onclick=go.onclick
+    view.onclick=tag.onclick
     controls.append(view)
   }
   if(item.code==='stale')controls.append(reviewButton(item))
-  row.append(go,controls)
+  result.append(controls)
+  row.append(pair,result)
   return row
 }

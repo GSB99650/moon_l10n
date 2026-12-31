@@ -74,7 +74,7 @@ function render() {
   buttonState(el('tableMode'),table)
   buttonState(el('jsonMode'),!table&&!home)
   drawProject()
-  el('taskHead').hidden=!home||blocked||!r.issues.length
+  el('taskHead').hidden=!home||blocked
   el('editors').hidden=home||table
   el('columns').hidden=!table
   el('leftHeading').textContent='原文'+(names[0]?' · '+names[0]:'')
@@ -94,20 +94,16 @@ function render() {
     if (r) list.append(node('div','state fail',sides[roles.indexOf(r.file)]+'格式错误 · '+r.error))
     return
   }
-  el('summary').textContent = home?'翻译待办':table?'译文清单':'检查结果'
+  el('summary').textContent = home?'原译文对照':table?'译文清单':'检查结果'
   const query=el('search').value.trim().toLowerCase()
   const {rows,issues}=catalogRows()
-  const candidates=table?rows:issues
+  const candidates=home||table?rows:issues
   visibleRows=candidates.filter(entry=>matchesRow(entry,query))
   filters.forEach((btn,i)=>{
     buttonState(btn,filter===i)
     btn.textContent=['全部','错误','提醒'][i]+'  '+[candidates.length,r.errors,r.warnings][i]
   })
   el('repair').disabled=!visibleRows.some(item=>item.code!=='ok')
-  if(home) {
-    const order=['stale','placeholder','missing','empty','type','extra']
-    visibleRows.sort((a,b)=>order.indexOf(a.code)-order.indexOf(b.code))
-  }
   el('repairLabel').textContent=home?'批量修复':'自动修复'
   const matches=visibleRows.length
   el('scope').hidden=!query && !filter
@@ -133,16 +129,15 @@ function render() {
     el('more').textContent = '再显示 '+Math.min(chunk,matches-limit)+' 项（共 '+matches+' 项）'
   }
   if (!matches) {
-    const msg = table && !rows.length ? '没有可显示的文本字段。' : !table && !r.issues.length ? (r.applied?.length ? '✓ 检查通过，没有待处理的问题。' : '✓ 检查通过，未发现规则范围内的问题。')
+    const msg = (home || table) && !rows.length ? '没有可显示的文本字段。' : !home && !table && !r.issues.length ? (r.applied?.length ? '✓ 检查通过，没有待处理的问题。' : '✓ 检查通过，未发现规则范围内的问题。')
       : query ? '当前筛选中没有匹配的文案或路径。' : '本分类下没有问题。'
     list.append(node('div','state',msg))
   }
 }
 
-function locate(item) {
+function locate(item,idx=item.code==='missing'?0:1) {
   if(home)chooseView(false)
   if (offset) {inTable=false;selectPage(0);paintEditors();render()}
-  const idx = item.code === 'missing' ? 0 : 1
   const field = el(keys[idx])
   positions[idx] ??= indexValues(field.value)
   const [start,end] = positions[idx].get(item.path)

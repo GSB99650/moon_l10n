@@ -31,13 +31,14 @@
 <div id="projectLine" class="row">
 <div class="group"><h2 id="projectName">翻译概览</h2><span id="samplePill">示例项目</span>
 <span class="fileInfo"><i data-icon="file"></i><span id="sourceName"></span></span>
+<button id="viewSource" aria-haspopup="dialog"><i data-icon="book"></i>查看完整原文</button>
 <select id="localePicker" aria-label="当前译文语言"></select></div>
 <div class="group"><button id="addFiles"><i data-icon="upload"></i>导入文件</button><button id="quality"><i data-icon="chart"></i>多语言报告</button><button id="download"><i data-icon="download"></i>下载当前译文</button></div>
 </div>
 <div id="dashboard">
 <section class="panel metrics"><div class="row"><h3>整体完成率</h3><span id="amount"></span></div>
 <div id="totals"><div id="dial"><strong id="percent">—</strong><span>已完成</span></div><div id="legend"></div></div></section>
-<section class="panel languages"><div class="row"><h3>语言进度</h3><span id="languagesHint">选择语言查看待办</span></div><div id="languages"></div></section>
+<section class="panel languages"><div class="row"><h3>语言进度</h3><span id="languagesHint">选择语言对照译文</span></div><div id="languages"></div></section>
 </div>
 <div id="notice" class="notice"><span role="status" id="repairNotice"></span><button id="undoRepair" hidden><i data-icon="undo"></i>撤销修改</button><button hidden id="redoRepair">重做</button></div>
 <nav><div class="group"><button class="active" id="current">当前版本</button><button id="older">上一版本</button></div><div class="group"><span id="mode"></span><label class="switch"><input id="history" type="checkbox" checked>对照上一版本</label></div></nav>
@@ -48,12 +49,12 @@
 <section class="panel"><div class="head row"><div class="group"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h12M9 2v3M12 5Q11 13 3 16M5 8q2 5 7 7M12 21l5-12 5 12M14 17h6"/></svg><b>译文</b><span class="name" id="dstName"></span></div><label class="load"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg> 导入 JSON<input type="file" accept=".json" id="dstFile"></label></div><div class="editor"><pre aria-hidden="true" id="dstLines"></pre><textarea id="dst" aria-label="译文 JSON" spellcheck="false" placeholder="粘贴译文 JSON 或导入本地文件"></textarea></div></section>
 </div>
 <section class="panel" id="report">
-<div class="row"><div class="heading"><h2 id="summary" aria-live="polite">翻译待办</h2><span id="activeLanguage"></span></div>
+<div class="row"><div class="heading"><h2 id="summary" aria-live="polite">原译文对照</h2><span id="activeLanguage"></span></div>
 <div class="group" id="reportTools"><div class="group" id="filters"><button class="active">全部</button><button>错误</button><button>提醒</button></div>
 <label class="searchbox"><i data-icon="search"></i><input type="search" id="search" aria-label="搜索原文、译文或路径" placeholder="搜索路径或文案"></label>
 <button id="repair" class="primary"><i data-icon="wand"></i><span id="repairLabel">批量修复</span></button>
 </div></div>
-<div id="taskHead"><span>问题类型</span><span>字段路径</span><span>原文</span><span>当前译文</span><span>操作</span></div>
+<div id="taskHead"><span><i data-icon="file"></i>原文<small id="sourceHeading"></small></span><span><i data-icon="translate"></i>译文<small id="targetHeading"></small></span><span><i data-icon="safe"></i>检查结果</span></div>
 <p id="scope" role="status" hidden></p>
 <div class="translation" id="columns" hidden><span>字段与状态</span><span id="leftHeading">原文</span><span id="rightHeading">当前译文</span><span>操作</span></div>
 <div id="list"></div><button hidden id="more"></button>
@@ -70,6 +71,15 @@
 <footer><div class="group"><span>示例</span><button id="broken">问题示例</button><button id="fixed">修复示例</button><button id="reviewDemo">复核示例</button></div>
 <span class="version">Built with MoonBit</span></footer>
 </main>
+<dialog id="sourceDialog" aria-labelledby="sourceTitle">
+<div class="row"><div class="heading"><i data-icon="book"></i><h2 id="sourceTitle">完整原文</h2></div>
+<button class="close" id="closeSource" aria-label="关闭原文">×</button></div>
+<div class="row" id="sourceTools">
+<div class="group"><button id="sourceNow">当前版本</button><button id="sourceOld">上一版本</button></div>
+<span id="previewName"></span></div>
+<textarea id="sourcePreview" aria-label="完整原文 JSON" spellcheck="false" readonly></textarea>
+<div class="row"><span>只读预览 · 不受筛选影响</span><button class="primary" id="downloadSource"><i data-icon="download"></i>下载原文</button></div>
+</dialog>
 <dialog id="batchDialog" aria-labelledby="batchTitle">
 <div class="row"><h2 id="batchTitle">导入语言文件</h2><button class="close" aria-label="关闭导入" id="cancelFiles">×</button></div>
 <label id="dropPanel"><i data-icon="upload"></i><b>选择或拖入多份 JSON 文件</b><span>请提供一份原文和至少一份译文，可分次添加。</span><input type="file" multiple id="bundleInput" accept=".json,application/json"></label>
@@ -80,7 +90,7 @@
 </dialog>
 <dialog id="guideDialog" aria-labelledby="guideTitle"><div class="row"><h2 id="guideTitle">三步检查你的翻译</h2><button class="close" aria-label="关闭使用指南" id="closeGuide">×</button></div>
 <ol><li><b>选原文和译文</b><p>拖入两份或更多 JSON 文件，勾选原文，剩余文件作为译文。也可以在 JSON 编辑页直接粘贴。</p></li>
-<li><b>逐个处理问题</b><p>点语言进度切换译文。点待办查看原始位置，或直接编辑。批量修复先预览，数字需手动确认。检查通过只表示符合当前规则。</p></li>
+<li><b>逐个处理问题</b><p>点「查看完整原文」阅读或下载原文。切换语言后，按行对照原文、译文和检查结果。点文案可定位到 JSON。批量修复先预览，数字需手动确认。检查通过只表示符合当前规则。</p></li>
 <li><b>交付或继续工作</b><p>下载当前译文会另存一份文件。「多语言报告」可导出所有语言的待办。「保存进度」用于下次还原整个项目。</p></li></ol>
 <p>文件仅在当前页面处理。关闭或刷新前请保存进度。</p>
 <div class="group"><button id="tryDemo" class="primary">加载三语示例</button></div></dialog>

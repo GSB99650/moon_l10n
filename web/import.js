@@ -1,6 +1,7 @@
 // Batch import is transactional. Any error leaves the current project intact.
 function bindProject(){
   drawIcons()
+  bindSourcePreview()
   el('homeMode').onclick=showHome
   el('tasksFile').onclick=()=>{
     if(!home||overviewData().error)return
