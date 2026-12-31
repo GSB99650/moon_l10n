@@ -1,4 +1,4 @@
-# MoonL10n 0.6.0 复验清单
+# MoonL10n 0.7.0 复验清单
 
 在仓库根目录执行。前两节只需要 MoonBit 工具链。完整复验使用 Node.js 和 npm。测试基准环境见 [README](../README.md)。
 
@@ -10,7 +10,7 @@ moon run cmd/demo
 moon test --target wasm
 ```
 
-演示应依次输出 4 个错误和 1 个提醒、4 个错误和 2 个提醒、0 个错误和 0 个提醒。新增的提醒是 `/account/trial`。Wasm 应通过 124 个测试，其中 6 个检查文件命令的参数和退出码。
+演示应依次输出 4 个错误和 1 个提醒、4 个错误和 2 个提醒、0 个错误和 0 个提醒。新增的提醒是 `/account/trial`。Wasm 应通过 142 个测试，其中 6 个检查文件命令的参数和退出码。
 
 ## 2. 使用自己的文件
 
@@ -43,8 +43,8 @@ node tools/bench-batch.mjs
 - `npm run verify` 启动格式检查、三目标无警告编译、自动化测试、构建和交付文件检查。任何一环失败会返回非零状态。覆盖率和计时单独执行。
 - `moon coverage analyze` 这里仅测核心包的行覆盖，不统计浏览器和命令行适配层。覆盖了某行也不能保证所有输入都正确。
 - `matrix_test.mbt` 在一个测试中生成 336 种输入组合，分别检查直接调用与复用原文快照时的诊断。
-- Wasm GC、JavaScript 各运行相同的 118 个测试，Wasm 另含 6 个文件命令测试。三个目标重复执行的用例不累加为独立测试数。
-- `tools/parity-test.mjs` 比较 20 组 Wasm 与 Node.js 的 JSON 结果及退出码，包含带空格的中文文件名、UTF-8 BOM、非法编码、转义后的重复键、嵌套上限、动态格式参数、历史记录和批量输入。
+- Wasm GC、JavaScript 各运行相同的 136 个测试，Wasm 另含 6 个文件命令测试。三个目标重复执行的用例不累加为独立测试数。
+- `tools/parity-test.mjs` 比较 24 组 Wasm 与 Node.js 的 JSON 结果及退出码，包含带空格的中文文件名、UTF-8 BOM、非法编码、转义后的重复键、嵌套上限、动态格式参数、历史记录和批量输入。
 - `tools/load-test.mjs` 检查 10,000 个键及 100 处预设问题的精确路径。
 - `tools/bench-batch.mjs` 在同一进程中对 9,000 条原文和 6 份译文交替测量逐份调用与批量调用。两种方式均包含 JSON 解析和报告序列化。先预热，再各测 7 次，取中位数。脚本要求诊断一致，不以某台机器的耗时作为通过条件。
 
@@ -56,6 +56,7 @@ node tools/bench-batch.mjs
 $env:BROWSER_CHANNEL = 'msedge'
 node tools/browser-test.cjs
 node tools/workspace-test.cjs
+node tools/quality-test.cjs
 ```
 
 验证范围包括自动修复预览、数字单独勾选、撤销、原文保护、保留未修改的大数与换行、导入本地 JSON、读取失败与延迟返回、重复键拦截、点击定位、长列表搜索、完整报告下载、复核记录导入导出与过期处理，以及 390 像素宽的页面布局。
@@ -64,7 +65,30 @@ node tools/workspace-test.cjs
 
 ## 5. 项目组成
 
-- `audit.mbt`、`tokens.mbt`、`printf.mbt`、`repair.mbt`、`reuse.mbt`、`batch.mbt`、`catalog.mbt`、`review.mbt` 实现全部检查和决策逻辑。
+- `audit.mbt`、`tokens.mbt`、`printf.mbt`、`repair.mbt`、`reuse.mbt`、`batch.mbt`、`catalog.mbt`、`review.mbt` 与 icu、diagnostic、release、changes、plan、export 共同实现检查和决策。
 - `cmd/check` 使用 MoonBit 标准库读取文件。`cmd/demo` 不需要外部文件。
 - `bridge` 暴露 JS 入口。`web` 负责离线编辑器，`cli.mjs` 提供 Node.js 适配。
 - 项目代码采用 [MIT](../LICENSE)。标准库许可与归属见 [LICENSE-core.txt](../LICENSE-core.txt) 及 [THIRD_PARTY.md](../THIRD_PARTY.md)。进一步阅读[技术设计与变更记录](design.md)。`dist` 是构建产物，源码仓库不包含该目录。
+
+
+## 6. 独立对照与真实文件基准
+
+```sh
+npm ci --prefix tools/reference --ignore-scripts
+node tools/reference/compare.mjs
+moon coverage analyze -p moonl10n/moon_l10n
+moon coverage report -p moonl10n/moon_l10n -f full_summary
+node tools/bench-files.mjs
+```
+
+本地 Windows x64，moon 与 moonrun 0.1.20261218 (6ec65ea)，moonc v1.0.0-rc3+59b6157b9，Node 24.20.0。核心包覆盖计数 979/1011（96.83%），全工程同次计数 1023/1149（89.03%）。浏览器和独立进程的执行不并入该仪表数据。24 组 CLI 对照之外，还逐一比较任务、CSV、HTML 导出。
+
+FormatJS 对照 185 组，sprintf-js 对照 14 组，覆盖双方共同支持的语法，不包含所有 C 扩展。固定种子 0x5eeda11 生成嵌套消息和三种语言的 300 个历史字段，另测 100 组修复幂等、参数重排与重复。JS 和 Wasm 文件入口比对完整诊断顺序及退出码。Edge 离线三组脚本验证报告、筛选、编辑、下载与过期修复。CI 使用 Chromium。
+
+| 每份文件的字段数 | 三次毫秒 | 中位数 ms | 最大峰值 MiB | 错误 / 提醒 |
+| ---: | --- | ---: | ---: | ---: |
+| 10,000 | 58.9 / 65.5 / 62.4 | 62.4 | 76.8 | 50 / 50 |
+| 50,000 | 222.6 / 210.1 / 217.1 | 217.1 | 190.6 | 250 / 250 |
+| 100,000 | 468.0 / 457.5 / 429.8 | 457.5 | 268.1 | 500 / 500 |
+
+每档生成四个真实 UTF-8 文件，在三个独立 Node 进程中分别计时。区间包含读盘、compare_json 和报告解码，不含数据生成与启动。峰值为 process.resourceUsage().maxRSS 除以 1024，包含运行时。数据只适用于这组短文案和本机，不代表 ICU 清单或浏览器上限。改为直接计算转义路径长度前，本机同一 10 万字段脚本三次中位数 590.9 ms，最大峰值 267.5 MiB。计时有波动，未观察到对应的峰值内存下降。

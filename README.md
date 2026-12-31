@@ -7,6 +7,41 @@ MoonL10n 是一个用 MoonBit 编写的多语言 JSON 检查库。可直接读�
 
 [复验清单](docs/verification.md) · [技术设计与变更记录](docs/design.md) · [复核操作指南](docs/review.md) · [MoonBit 接口](pkg.generated.mbti) · [示例文件](examples)
 
+## 先看一次发版检查
+
+从 [GitHub Releases](https://github.com/GSB99650/moon_l10n/releases) 下载 MoonL10n.html，或运行 `npm run build` 后打开 dist/MoonL10n.html。点击 **多语言报告 → 双语示例**。中文有一条漏译、一条旧参数和一条待复核译文。展开“原文变更”查看保存按钮的疑似移动。按语言、级别、类型和路径筛选，导出完整 HTML、JSON、问题 CSV 或译者待办。下载清单示例后替换其中的资源对象，再用“打开版本清单”载入。工作区模式切换只影响报告，原编辑器仍用自动规则。
+
+![中文和法语发布检查](docs/quality.png)
+
+```sh
+npm run build
+node dist/cli.mjs diff examples/release.json
+moon run --target wasm cmd/check -- diff examples/release.json --tasks
+node dist/cli.mjs diff examples/release.json --html > quality.html
+```
+
+示例故意保留问题，上述三次检查都应返回 1。无问题为 0，非法输入为 2。默认输出 v1 JSON，另可选 --csv，--strict 让提醒也阻止发布。重定向请使用 UTF-8 终端。清单支持 auto、plain、printf、named、icu。纯文案用 plain，明确的 ICU 消息用 icu。自动模式不会把 100%free 拆成 %f。详见[示例](examples/release.json)与[语法、策略和限制](docs/architecture.md)。
+
+## 安装 SDK
+
+在消费工程中执行 `moon add GSB99650/moon_l10n@0.7.0`，在 moon.pkg 的 import 块中加入 `"GSB99650/moon_l10n" @l10n`。源码仓库保留原有本地模块路径，注册表目录由 [stage.py](tools/stage.py) 从相同提交生成。两者调用方式一致。
+
+```moonbit
+test "check release" {
+  let manifest =
+    #|{"mode":"plain","source":{"offer":"100%free"},"locales":[{"locale":"zh","target":{"offer":"完全免费"}}]}
+  assert_true(@l10n.diff_json(manifest).contains("\"complete\":1"))
+}
+```
+
+`diff_catalogs` 单独对比原文，`diff_json` 分析完整清单，`export_report` 提供 json、tasks、csv、html。原有调用见下方 SDK 示例。
+
+### 适用场景
+
+[Zhouz-z/moon_l10n](https://github.com/Zhouz-z/moon-l10n) 涉及 ICU 运行时和目录检查，[lampclaw/i18n](https://github.com/lampclaw/moonbit-i18n) 提供类型化的国际化开发能力，[mizchi/jsonschema](https://github.com/mizchi/jsonschema) 解决 JSON 结构约束。这里着重解决多版本发布时结构正确但译文仍过期的问题，将四份快照、可失效的人工复核记录、发布策略和离线改译放进同一流程。以上为用途对照，未移植其代码。
+
+[验收自查](docs/acceptance.md) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [AI 使用](docs/AI_USAGE.md) · [路线图](docs/ROADMAP.md)
+
 ## 第一次用，先试译文清单
 
 打开构建好的 `dist/MoonL10n.html`，点“译文清单”。页面初始内容为内置示例，可直接试用。从源码构建需安装 MoonBit 和 Node.js，执行 `npm run build`。检查自己的文件时，点击“检查我的文件”，再将原文和译文分别拖到对应的编辑区，或直接粘贴内容。
@@ -79,7 +114,7 @@ moon run --target wasm cmd/check -- --batch examples/en.json examples/zh.fixed.j
 
 ## 构建与复验
 
-测试环境为 Windows x64，moon 0.1.20261218、moonc v1.0.0-rc3、Node.js 24.20.0。使用 [MoonBit 工具链](https://www.moonbitlang.com/download/) 和 Node.js，项目仅依赖 MoonBit 标准库和 Node 内置模块，无需 npm install。所有命令均从项目根目录执行。Windows 若限制运行 npm.ps1，请用 npm.cmd。
+测试环境为 Windows x64，moon 0.1.20261218、moonc v1.0.0-rc3、Node.js 24.20.0。使用 [MoonBit 工具链](https://www.moonbitlang.com/download/) 和 Node.js，日常构建与 npm run verify 只依赖 MoonBit 标准库和 Node 内置模块，独立对照与浏览器测试另装开发依赖。所有命令均从项目根目录执行。Windows 若限制运行 npm.ps1，请用 npm.cmd。
 
 ```sh
 npm run verify
@@ -87,7 +122,7 @@ npm run verify
 
 `npm run verify` 先检查代码格式与三个目标的编译警告，再执行 `npm test`，最后核对演示输出、文档本地链接、版本号和离线页内置的许可文本。首次运行会在本地生成构建目录。
 
-`npm test` 在 Wasm GC 与 JS 上分别运行 118 个测试，Wasm 上运行 124 个测试（含 6 个文件命令测试），再构建网页和两个命令行入口，验证复核记录、批量一致性、跨入口退出码与万键样例。只构建时运行 `npm run build`。只验证核心时运行 `moon test --target wasm-gc`。dist 为生成目录，不必提交到 Git。
+`npm test` 在 Wasm GC 与 JS 上分别运行 136 个测试，Wasm 上运行 142 个测试（含 6 个文件命令测试），再构建网页和两个命令行入口，验证复核记录、批量一致性、跨入口退出码与万键样例。只构建时运行 `npm run build`。只验证核心时运行 `moon test --target wasm-gc`。dist 为生成目录，不必提交到 Git。
 
 合成数据测试生成 10,000 个键，每隔 100 个键交替注入一种问题，逐项核对 50 条 stale 和 50 条 placeholder 的路径。运行耗时仅供本机参考。
 
@@ -122,7 +157,7 @@ node dist/cli.mjs --batch examples/en.json examples/zh.json examples/ja.json --j
 node dist/cli.mjs --batch examples/en.json examples/zh.fixed.json examples/ja.json --strict
 ```
 
-批量模式只解析一次原文，按输入顺序将报告放入 `reports`，索引从 0 起。第一条命令的中文译文有 4 个错误、1 个提醒，日文译文全部通过，合计返回 1。第二条命令两份译文均通过，返回 0。若有无效输入，则整批返回 2，`file` 指出 `source` 或 `target[序号]`。批量检查不与 `--previous` 同用，跨版本检查请对每个语种分别运行。
+批量模式只解析一次原文，按输入顺序将报告放入 `reports`，索引从 0 起。第一条命令的中文译文有 4 个错误、1 个提醒，日文译文全部通过，合计返回 1。第二条命令两份译文均通过，返回 0。若有无效输入，则整批返回 2，`file` 指出 `source` 或 `target[序号]`。批量检查不与 `--previous` 同用，多语种历史分析可以使用 diff 清单。
 
 ## 六类检查
 
@@ -170,7 +205,7 @@ test "detect changed variable" {
 - `audit_many(src, targets)` 返回 BatchReport，`check_many_json(src, targets)` 接受原文文本和非空的译文文本数组，返回 JSON 字符串。
 - `reusable_translation(source, candidates)` 对同一语种、同一原文的已有译法检查一致性和占位符。候选为空、存在冲突或参数不一致时返回 `None`。调用方应先排除有问题的记录。
 - `repair_placeholder(source, target)` 和 `suggest_number(source, target, previous=(old, prior))` 返回可选的新译文字符串。未匹配时返回 `None`。数字建议始终需要用户判断。
-- `tokens(text)` 返回排序后的占位符列表。完整签名见 pkg.generated.mbti。模块名是本地示例命名空间，尚未发布至包注册表。
+- `tokens(text)` 返回排序后的占位符列表。完整签名见 pkg.generated.mbti。源码工程与注册表使用不同的所有者前缀，见安装说明。
 
 ## 实现和边界
 
