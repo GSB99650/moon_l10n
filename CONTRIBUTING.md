@@ -6,4 +6,6 @@
 
 提交前运行 `moon fmt`、`moon info` 和 `npm run verify`。涉及消息解析、报告或 UI 的改动还须按[复验清单](docs/verification.md)运行独立测试和浏览器用例。请在变更说明中附最小用例、工具链版本、兼容性影响和实测结果，标注未测试的平台。外部代码请列出来源、许可、修改范围与保留的声明。
 
+根目录的 `MoonL10n.html` 是可直接打开的离线交付文件，由源码生成。修改网页、示例、MoonBit 引擎、版本或内嵌许可后运行 `npm run bundle` 更新它。仅需测试开发构建时执行 `npm run build`，产物位于 `dist`。
+
 发布由维护者从通过 CI 的提交准备，步骤见[架构与发布](docs/architecture.md)。

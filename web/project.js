@@ -2,6 +2,9 @@
 // buffer, history, decisions and undo stacks. Source files are shared.
 let home=false, languages=[], selectedLanguage=0, dashboardResult=null
 const allIcons={
+  arrow:'M4 12h16m-6-6 6 6-6 6',
+  alert:'M12 2 1 21h22L12 2zm0 7v5m0 3v.1',
+  check:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M7 12l3 3 7-7',
   book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
   translate:'M3 5h12M9 2v3M12 5Q11 13 3 16M5 8q2 5 7 7M12 21l5-12 5 12M14 17h6',
   overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -188,7 +191,8 @@ function bindSourcePreview(){
   const modal=el('sourceDialog'),preview=el('sourcePreview')
   const current=el('sourceNow'),previous=el('sourceOld')
   function show(index){
-    const text=docs[index],name=names[index]
+    const sample=document.body.classList.contains('showcase')
+    const text=sample?samples[index]:docs[index],name=sample?(index?'en.old.json':'en.json'):names[index]
     buttonState(current,index===0)
     buttonState(previous,index===2)
     el('previewName').textContent=name||'原文未命名'
@@ -196,8 +200,8 @@ function bindSourcePreview(){
     preview.scrollTop=preview.scrollLeft=0
     el('downloadSource').onclick=()=>download(index?'source.old.json':'source.json',text)
   }
-  el('viewSource').onclick=()=>{
-    previous.hidden=!docs[2]||!!imports[2]
+  el('exampleSource').onclick=el('viewSource').onclick=()=>{
+    previous.hidden=!document.body.classList.contains('showcase')&&(!docs[2]||!!imports[2])
     show(0)
     modal.showModal()
   }

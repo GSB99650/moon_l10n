@@ -1,6 +1,6 @@
 name = "moonl10n/moon_l10n"
 
-version = "0.8.1"
+version = "0.8.2"
 
 repository = "https://github.com/GSB99650/moon_l10n"
 

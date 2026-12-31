@@ -1,9 +1,10 @@
 {
   "name": "moon-l10n-demo",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "private": true,
   "type": "module",
   "scripts": {
+    "bundle": "npm run build && node -e \"require('node:fs').copyFileSync('dist/MoonL10n.html','MoonL10n.html')\"",
     "verify": "node tools/toolchain.mjs && npm test && node tools/check-dist.mjs",
     "build": "moon build --target js --release && moon build cmd/check --target wasm --release && node web/build.mjs",
     "test": "moon test --target wasm-gc && moon test --target js && moon test --target wasm && npm run build && node tools/smoke.mjs && node tools/batch-test.mjs && node tools/review-test.mjs && node tools/parity-test.mjs && node tools/load-test.mjs"

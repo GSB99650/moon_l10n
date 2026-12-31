@@ -16,10 +16,15 @@ const {version}=JSON.parse(read('package.json'))
 assert.match(version,/^\d+\.\d+\.\d+$/)
 assert.equal(read('moon.mod').match(/^version\s*=\s*"([^"]+)"/m)?.[1],version)
 const html=read('dist/MoonL10n.html')
+// The compiler can change symbol names between releases. Compare the UI,
+// examples and attribution separately, and exercise both engines in a browser.
+const entry=read('MoonL10n.html')
+const shell=text=>text.replaceAll('\r\n','\n').replace(/<script type="module">[\s\S]*?const samples = /,'const samples = ')
+assert.ok(shell(html)===shell(entry),'Offline entry is stale. Run npm run bundle.')
 assert.ok(html.includes('class="ver">v'+version+'<'),'Wrong offline version')
 assert.ok(!html.includes('/*APP*/') && !html.includes('<!--LICENSE-->'))
 for (const path of ['LICENSE','LICENSE-core.txt','THIRD_PARTY.md']) {
-  const notice=read(path).trim().replaceAll('--','- -')
+  const notice=read(path).replaceAll('\r\n','\n').trim().replaceAll('--','- -')
   assert.ok(notice && html.includes(notice),'Missing notice '+path)
 }
 for (const file of ['README.md',...readdirSync('docs').filter(f=>f.endsWith('.md')).map(f=>'docs/'+f)]) {

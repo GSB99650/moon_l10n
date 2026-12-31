@@ -12,6 +12,7 @@ async function test(){
     page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('Network request')})
     page.setDefaultTimeout(4500)
     await page.goto(pathToFileURL(resolve('dist/MoonL10n.html')).href)
+    await page.click('#enterWork')
     const download=async format=>{
       const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-format='+format+']')])
       return readFileSync(await file.path(),'utf8')

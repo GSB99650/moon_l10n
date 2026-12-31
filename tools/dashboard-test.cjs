@@ -23,7 +23,28 @@ async function test(){
     const capture=async name=>{
       if(process.env.DASH_SHOTS)await page.screenshot({path:resolve(process.env.DASH_SHOTS,name+'.png'),fullPage:true})
     }
-    await page.goto(pathToFileURL(resolve('dist/MoonL10n.html')).href)
+    for(const fileName of ['MoonL10n.html','dist/MoonL10n.html']){
+      await page.goto(pathToFileURL(resolve(fileName)).href)
+      assert.ok(await page.isHidden('main'))
+      assert.equal(await page.locator('.exampleRow:visible').count(),3)
+      assert.deepEqual(await page.locator('.exampleRow:first-child strong').allTextContents(),
+        ['Free for 30 days','免费试用 7 天','免费试用 30 天'])
+      assert.match(await text('exampleScore'),/6 个问题.*全部通过/s)
+      await click('expandExample')
+      assert.equal(await page.locator('.exampleRow:visible').count(),6)
+      await click('expandExample')
+      for(const width of [320,390,768,1024,1366]){
+        await page.setViewportSize({width,height:720})
+        assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),'example overflow '+width)
+      }
+      assert.ok(await page.evaluate(()=>document.querySelector('#expandExample').getBoundingClientRect().bottom<=720))
+      await click('exampleSource')
+      assert.equal(JSON.parse(await download('downloadSource')).account.trial,'Free for 30 days')
+      await click('closeSource')
+      await click('enterWork')
+      assert.ok(await page.isVisible('#dashboard'))
+      assert.equal(await text('percent'),'71%')
+    }
     const language=tag=>page.locator('.language').filter({hasText:tag}).click()
     for(const width of [320,390,768,1024,1366]){
       await page.setViewportSize({width,height:900})
@@ -93,6 +114,7 @@ async function test(){
     assert.equal(await text('percent'),'85%')
     const saved=await download('saveWork')
     await page.reload()
+    await page.click('#enterWork')
     await page.setInputFiles('#openWork',file('work.json',saved))
     await page.waitForSelector('#workStatus:not([hidden])')
     assert.equal(await text('percent'),'85%')
@@ -106,7 +128,8 @@ async function test(){
       'zh.old.json':'{"x":"7 天"}',
       'labels.old.json':'{"x":"7 days"}'
     }
-    await page.locator('#banner').evaluate((element,bundle)=>{
+    await click('backExample')
+    await page.locator('#intro').evaluate((element,bundle)=>{
       const transfer=new DataTransfer()
       for(const [name,body] of Object.entries(bundle))transfer.items.add(new File([body],name,{type:'application/json'}))
       element.dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}))
@@ -121,7 +144,13 @@ async function test(){
     await click('repair')
     await page.check('.repairItem input')
     await click('applyRepair')
+    await click('backExample')
+    await click('exampleSource')
+    assert.equal(JSON.parse(await download('downloadSource')).account.trial,'Free for 30 days')
+    await click('closeSource')
+    await click('enterWork')
     assert.equal(await download('download'),docs['zh.json'].replace('7 天','30 天'))
+    assert.ok(await page.isVisible('#undoRepair'))
     await click('jsonMode')
     await page.selectOption('#localePicker','0')
     assert.equal(await page.inputValue('#dst'),docs['fr.json'])

@@ -82,6 +82,7 @@ function bindProject(){
     if(e.defaultPrevented||!e.dataTransfer.types.includes('Files'))return
     e.preventDefault()
     if(document.querySelector('dialog[open]'))return
+    if(!el('intro').hidden)el('enterWork').click()
     open()
     add([...e.dataTransfer.files])
   })

@@ -15,6 +15,7 @@ async function test() {
     page.on('request',r=>{if (/^https?:/.test(r.url())) errors.push('Unexpected network request')})
     page.on('dialog',dialog=>dialog.accept())
     await page.goto(pathToFileURL(resolve('dist/MoonL10n.html')).href)
+    await page.click('#enterWork')
     const issues = page.locator('.issue')
     const selected = id=>page.locator(id).evaluate(e=>e.value.slice(e.selectionStart,e.selectionEnd))
     const download = async id=>{
